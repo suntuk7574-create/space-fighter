@@ -567,27 +567,35 @@ const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 // Paket gratis SnapDeploy bisa tidur. Tunggu sampai bangun sebelum auto-login,
 // supaya sesi tersimpan tidak terhapus hanya karena cold start.
-async function waitForBackend(maxMs = 120000) {
+let wakeWin = null;
+function openWakeWindow(base) {
+  if (wakeWin && !wakeWin.closed) return;
+  wakeWin = window.open(base + '/health', 'sfWake', 'width=1,height=1,left=-1000,top=-1000');
+  // Kalau popup diblokir, buka saat pemain pertama kali menyentuh layar.
+  if (!wakeWin) document.addEventListener('pointerdown', () => openWakeWindow(base), { once: true });
+}
+
+async function waitForBackend(maxMs = 150000) {
   const started = Date.now();
   const base = (localStorage.getItem(API_KEY) || DEFAULT_API).replace(/\/$/, '');
-  const WAKE_KEY = 'sf_waking';
-  const alreadyWoke = sessionStorage.getItem(WAKE_KEY) === '1';
-  if (alreadyWoke) sessionStorage.removeItem(WAKE_KEY);
+  let triedWake = false;
 
   while (Date.now() - started < maxMs) {
     try {
       const res = await fetch(base + '/health', { cache: 'no-store' });
-      if (res.ok) return true;
+      if (res.ok) {
+        if (wakeWin && !wakeWin.closed) wakeWin.close();
+        return true;
+      }
     } catch (_) { /* halaman "waking up" tidak punya CORS, dianggap belum siap */ }
     $('conn').textContent = '● Server sedang bangun...';
     $('conn').className = 'pill';
 
-    // Fetch lintas-origin tidak menyalakan container. Navigasi penuh ke /wake
-    // memicu wake signal SnapDeploy, lalu backend mengembalikan kita ke sini.
-    if (!alreadyWoke && Date.now() - started > 8000) {
-      sessionStorage.setItem(WAKE_KEY, '1');
-      location.href = base + '/wake?return_to=' + encodeURIComponent(location.href);
-      return false;
+    // Fetch lintas-origin tidak menyalakan container. Navigasi penuh di jendela
+    // kecil memicu wake signal SnapDeploy tanpa meninggalkan halaman game.
+    if (!triedWake && Date.now() - started > 8000) {
+      triedWake = true;
+      openWakeWindow(base);
     }
     await sleep(5000);
   }
