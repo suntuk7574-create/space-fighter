@@ -533,14 +533,12 @@ const API_KEY = 'sf_api';
 const PLAYER_KEY = 'sf_player_id';
 const $ = id => document.getElementById(id);
 
-// GitHub Pages menyajikan game di origin statis. API tetap memakai backend cloud
-// yang sudah ada, supaya akun/skor/leaderboard tidak berubah dan laptop boleh mati.
+// Host statis (GitHub Pages, Netlify, dll.) memakai backend cloud yang sudah ada,
+// supaya akun/skor/leaderboard tidak berubah dan laptop boleh mati.
 const CLOUD_API = 'https://space-fighter-2a6cb.containers.snapdeploy.app';
-const DEFAULT_API = location.hostname.endsWith('.github.io')
-  ? CLOUD_API
-  : ((location.protocol === 'http:' || location.protocol === 'https:')
-    ? location.origin
-    : 'http://localhost:8000');
+const DEFAULT_API = /^(localhost|127\.0\.0\.1)$/.test(location.hostname)
+  ? 'http://localhost:8000'
+  : CLOUD_API;
 $('apiUrl').value = localStorage.getItem(API_KEY) || DEFAULT_API;
 $('apiUrl').addEventListener('change', e => {
   localStorage.setItem(API_KEY, e.target.value.trim());
