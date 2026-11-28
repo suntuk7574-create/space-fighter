@@ -563,6 +563,24 @@ async function api(path, options = {}) {
   return data;
 }
 
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+// Paket gratis SnapDeploy bisa tidur. Tunggu sampai bangun sebelum auto-login,
+// supaya sesi tersimpan tidak terhapus hanya karena cold start.
+async function waitForBackend(maxMs = 120000) {
+  const started = Date.now();
+  while (Date.now() - started < maxMs) {
+    try {
+      const res = await fetch((localStorage.getItem(API_KEY) || DEFAULT_API).replace(/\/$/, '') + '/health', { cache: 'no-store' });
+      if (res.ok) return true;
+    } catch (_) { /* halaman "waking up" tidak punya CORS, dianggap belum siap */ }
+    $('conn').textContent = '● Server sedang bangun...';
+    $('conn').className = 'pill';
+    await sleep(5000);
+  }
+  return false;
+}
+
 async function checkConnection() {
   try {
     await api('/health');
@@ -745,7 +763,9 @@ async function restorePlayer() {
     player = await api('/api/players/' + id);
     await afterLogin();
   } catch (e) {
-    localStorage.removeItem(PLAYER_KEY);
+    // Jangan hapus sesi kalau backend sedang gangguan/cold start.
+    // Sesi hanya dibuang kalau pemain memang tidak ditemukan atau ditolak.
+    if (/HTTP 401|HTTP 404|tidak ditemukan/i.test(e.message)) localStorage.removeItem(PLAYER_KEY);
     showPanel('authPanel');
   }
 }
@@ -2639,6 +2659,7 @@ document.addEventListener('fullscreenchange', resizeScene);
   renderLoadout();
   syncMeshes(0);
   drawMinimap();
+  await waitForBackend();
   await checkConnection();
   await restorePlayer();
   if (!player) showPanel('authPanel');
