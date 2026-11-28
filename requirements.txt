@@ -1,0 +1,7 @@
+# Dependensi untuk Vercel serverless (entrypoint: api/index.py)
+fastapi
+uvicorn
+SQLAlchemy
+pydantic
+pg8000
+python-dotenv
