@@ -13,7 +13,9 @@ from typing import List
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
+from urllib.parse import urlparse
 from sqlalchemy import desc, func, or_
 from sqlalchemy.orm import Session
 
@@ -563,6 +565,26 @@ def admin_sessions(
 @app.get("/health")
 def health():
     return {"status": "ok", "game": "Space Fighter"}
+
+
+# Dipakai frontend statis untuk membangunkan container gratis yang sedang tidur.
+# SnapDeploy mengarahkan request pertama ke halaman wake, lalu memuat ulang URL ini.
+# Setelah bangun, endpoint ini mengembalikan pengunjung ke halaman game.
+_ALLOWED_WAKE_HOSTS = {
+    "suntuk7574-create.github.io",
+    "space-fighter-2a6cb.containers.snapdeploy.app",
+    "localhost",
+    "127.0.0.1",
+}
+_DEFAULT_WAKE_RETURN = "https://suntuk7574-create.github.io/space-fighter/"
+
+
+@app.get("/wake")
+def wake(return_to: str = Query(_DEFAULT_WAKE_RETURN)):
+    parsed = urlparse(return_to)
+    if parsed.scheme == "https" and parsed.hostname in _ALLOWED_WAKE_HOSTS:
+        return RedirectResponse(return_to, status_code=302)
+    return RedirectResponse(_DEFAULT_WAKE_RETURN, status_code=302)
 
 
 # Sajikan frontend dari satu URL yang sama dengan API.

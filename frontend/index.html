@@ -569,13 +569,26 @@ const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 // supaya sesi tersimpan tidak terhapus hanya karena cold start.
 async function waitForBackend(maxMs = 120000) {
   const started = Date.now();
+  const base = (localStorage.getItem(API_KEY) || DEFAULT_API).replace(/\/$/, '');
+  const WAKE_KEY = 'sf_waking';
+  const alreadyWoke = sessionStorage.getItem(WAKE_KEY) === '1';
+  if (alreadyWoke) sessionStorage.removeItem(WAKE_KEY);
+
   while (Date.now() - started < maxMs) {
     try {
-      const res = await fetch((localStorage.getItem(API_KEY) || DEFAULT_API).replace(/\/$/, '') + '/health', { cache: 'no-store' });
+      const res = await fetch(base + '/health', { cache: 'no-store' });
       if (res.ok) return true;
     } catch (_) { /* halaman "waking up" tidak punya CORS, dianggap belum siap */ }
     $('conn').textContent = '● Server sedang bangun...';
     $('conn').className = 'pill';
+
+    // Fetch lintas-origin tidak menyalakan container. Navigasi penuh ke /wake
+    // memicu wake signal SnapDeploy, lalu backend mengembalikan kita ke sini.
+    if (!alreadyWoke && Date.now() - started > 8000) {
+      sessionStorage.setItem(WAKE_KEY, '1');
+      location.href = base + '/wake?return_to=' + encodeURIComponent(location.href);
+      return false;
+    }
     await sleep(5000);
   }
   return false;
