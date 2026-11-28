@@ -2,9 +2,12 @@
 
 Game **shoot-'em-up 3D** berbasis browser untuk tugas full-stack: **FastAPI + SQLAlchemy + PostgreSQL + Three.js**. Pemain mengendalikan spaceship dan mempertahankan orbit dari gelombang **kumbang alien**.
 
-> **Link publik utama (cloud gratis, tanpa kartu):** https://space-fighter-2a6cb.containers.snapdeploy.app
+> **Link publik utama (langsung kebuka, tanpa laptop, tanpa kartu):**
+> https://suntuk7574-create.github.io/space-fighter/
 >
-> Jalan di SnapDeploy + Neon, jadi **tidak bergantung laptop**. Paket gratis tidur setelah ±15 menit sepi dan bangun ±1 menit saat dibuka. Cek health: `https://space-fighter-2a6cb.containers.snapdeploy.app/health` → `{"status":"ok","game":"Space Fighter"}`. Mau 24/7 tanpa menunggu: Sprint Pack $1 sekali (24 jam) atau Always-On $12/bulan. Detail: `PANDUAN-SNAPDEPLOY.md`.
+> Frontend statis di GitHub Pages + backend cloud gratis SnapDeploy/Neon di `https://space-fighter-2a6cb.containers.snapdeploy.app`. Halaman game langsung tampil, tidak ada layar "Waking up container". Kalau backend sedang tidur, koneksi API pertama bisa nunggu ±1 menit lalu otomatis tersambung. Cek backend: `/health` → `{"status":"ok","game":"Space Fighter"}`. Akun, koin, skor, leaderboard, dan admin tetap memakai backend yang sama, jadi tidak ada data yang berubah.
+>
+> **Link lama (masih cloud):** https://space-fighter-2a6cb.containers.snapdeploy.app — satu origin, tapi container tidur ±1 menit saat dibuka setelah sepi. Detail: `PANDUAN-SNAPDEPLOY.md`.
 >
 > **Link cadangan dari laptop:** https://suntuk-space-fighter-2.loca.lt — nyalakan ulang dengan `.\scripts\start-fixed-link.ps1` (tanpa akun, tanpa kartu). Detail + cara mengatasi halaman "Tunnel website ahead": `PANDUAN-LINK-MENETAP.md`.
 >
@@ -56,7 +59,7 @@ Hanya satu akun yang bisa menjadi admin; endpoint admin menolak request tanpa `X
 | Database | PostgreSQL (opsi MySQL/MariaDB didukung via URL SQLAlchemy) |
 | Frontend | HTML5, CSS, JavaScript, Three.js (disimpan lokal di `frontend/vendor/`) |
 | Testing | pytest |
-| Deploy | Render + Neon (lihat `DEPLOY.md`), atau Cloudflare quick tunnel untuk demo |
+| Deploy | GitHub Pages (frontend statis) + SnapDeploy + Neon (backend), atau Cloudflare quick tunnel untuk demo |
 
 ## 📁 Struktur
 
@@ -102,7 +105,9 @@ python -m pytest -q
 
 ## 🌐 Deploy permanen
 
-Ikuti **`DEPLOY.md`** untuk membuat database Neon dan web service Render. Repository ini sudah bisa langsung di-deploy dari GitHub.
+Link utama memakai **GitHub Pages** untuk frontend statis. Setiap push ke `main` otomatis di-deploy oleh `.github/workflows/deploy-pages.yml`. Backend tetap berjalan di **SnapDeploy + Neon**; alamatnya ditentukan oleh `CLOUD_API` di `frontend/index.html`, jadi frontend bisa dipindah ke host statis mana pun tanpa mengubah data pemain.
+
+Panduan backend/database ada di **`PANDUAN-SNAPDEPLOY.md`**; opsi Render ada di **`DEPLOY.md`**.
 
 ## 📚 Dokumentasi
 

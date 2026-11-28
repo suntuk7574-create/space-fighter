@@ -2,6 +2,8 @@
 
 Tujuan: game jalan di internet **walaupun laptop mati**. URL permanen, tanpa kartu kredit.
 
+> **Link utama sekarang:** https://suntuk7574-create.github.io/space-fighter/ — frontend statis, langsung kebuka. Panduan di bawah ini hanya untuk **backend** (`https://space-fighter-2a6cb.containers.snapdeploy.app`) yang dipakai frontend tersebut untuk akun/skor/leaderboard/admin. Backend gratis bisa tidur ±1 menit kalau lama sepi; halaman game tetap tampil lebih dulu.
+
 Ada dua akun yang perlu dibuat, **dua-duanya gratis dan tanpa kartu**:
 
 1. **Neon** → menyimpan akun + skor (database).
