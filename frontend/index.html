@@ -8,8 +8,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Space Fighter">
-<link rel="manifest" href="/manifest.json">
-<link rel="apple-touch-icon" href="/icons/icon-192.png">
+<link rel="manifest" href="./manifest.json">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
 <script src="vendor/three.min.js"></script>
 <style>
   :root {
@@ -533,9 +533,14 @@ const API_KEY = 'sf_api';
 const PLAYER_KEY = 'sf_player_id';
 const $ = id => document.getElementById(id);
 
-const DEFAULT_API = (location.protocol === 'http:' || location.protocol === 'https:')
-  ? location.origin
-  : 'http://localhost:8000';
+// GitHub Pages menyajikan game di origin statis. API tetap memakai backend cloud
+// yang sudah ada, supaya akun/skor/leaderboard tidak berubah dan laptop boleh mati.
+const CLOUD_API = 'https://space-fighter-2a6cb.containers.snapdeploy.app';
+const DEFAULT_API = location.hostname.endsWith('.github.io')
+  ? CLOUD_API
+  : ((location.protocol === 'http:' || location.protocol === 'https:')
+    ? location.origin
+    : 'http://localhost:8000');
 $('apiUrl').value = localStorage.getItem(API_KEY) || DEFAULT_API;
 $('apiUrl').addEventListener('change', e => {
   localStorage.setItem(API_KEY, e.target.value.trim());
@@ -2646,7 +2651,7 @@ document.addEventListener('fullscreenchange', resizeScene);
   // API/skor sengaja tidak di-cache (lihat sw.js).
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', function () {
-      navigator.serviceWorker.register('/sw.js').catch(function () {});
+      navigator.serviceWorker.register('./sw.js').catch(function () {});
     });
   }
 </script>
