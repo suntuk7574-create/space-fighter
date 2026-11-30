@@ -69,6 +69,30 @@ SEED_ITEMS = [
         "description": "Kapaltempur besar 4 mesin. Bola api damage x2.",
         "price": 1600,
     },
+    {
+        "code": "ship_crimson",
+        "name": "CRIMSON (Pesawat)",
+        "description": "Interceptor merah menyala. Cepat & tajam.",
+        "price": 700,
+    },
+    {
+        "code": "ship_azure",
+        "name": "AZURE (Pesawat)",
+        "description": "Fighter biru elektrik. Manuver stabil.",
+        "price": 700,
+    },
+    {
+        "code": "ship_solar",
+        "name": "SOLAR (Pesawat)",
+        "description": "Pesawat kuning surya. Bola api lebih bertenaga.",
+        "price": 900,
+    },
+    {
+        "code": "ship_rose",
+        "name": "ROSE (Pesawat)",
+        "description": "Fighter pink neon. Ringan dan lincah.",
+        "price": 800,
+    },
 ]
 
 # Akun admin tunggal. Bisa diganti lewat environment variable tanpa edit kode.

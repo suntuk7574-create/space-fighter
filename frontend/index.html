@@ -377,8 +377,8 @@
       <p>Kumbang alien dari kedalaman luar angkasa sedang mendekat. Pilih pesawatmu, kunci senjata, dan pertahankan posisi teratas leaderboard.</p>
       <ul class="hero-feats">
         <li>🌌 Arena orbit 3D + radar sektor</li>
-        <li>🪲 Scarab, Stag, dan Rhino Beetle</li>
-        <li>🎯 3 pesawat & 5 senjata yang bisa dikombinasikan</li>
+        <li>🐜 Scarab, Semut, Tawon, Mantis & Rhino</li>
+        <li>🎯 10 pesawat warna-warni & 5 senjata</li>
         <li>🏆 Seed harian · progres & skor tersimpan</li>
       </ul>
       <div class="hero-foot">DITENAGAI OPENCODE AI AGENT</div>
@@ -1068,25 +1068,29 @@ const DROP_INFO = {
 
 /* ---- LOADOUT: MODEL PESAWAT & SENJATA ---- */
 const SHIP_KEY = 'sf_ship', WEAPON_KEY = 'sf_weapon', SHIP_OWNED_KEY = 'sf_ships';
-const FREE_SHIPS = ['vanguard', 'raptor', 'phantom'];
+const FREE_SHIPS = ['vanguard', 'raptor', 'phantom', 'crimson', 'azure', 'solar', 'rose'];
 const SHIP_MODELS = {
   vanguard: { name: 'VANGUARD', icon: '🚀', accent: '#38e8ff', color: 0x38e8ff, desc: 'Fighter seimbang · ukuran sedang', speed: 330, scale: 1, hitbox: 1, dmgMult: 1, fireScale: 1 },
   raptor:   { name: 'RAPTOR',   icon: '✈️', accent: '#ff9f43', color: 0xff9f43, desc: 'Sayap tajam · lincah & agresif', speed: 365, scale: .95, hitbox: .95, dmgMult: 1, fireScale: 1 },
   phantom:  { name: 'PHANTOM',  icon: '🛸', accent: '#c084fc', color: 0xc084fc, desc: 'Stealth lebar · glow ungu', speed: 345, scale: 1.05, hitbox: 1.05, dmgMult: 1, fireScale: 1 },
   spectre:  { name: 'SPECTRE',  icon: '🛩️', accent: '#7dffd4', color: 0x7dffd4, desc: 'Mini · paling cepat · bola api ×1.4', speed: 420, scale: .68, hitbox: .72, dmgMult: 1.4, fireScale: 1.15, price: 600, shopCode: 'ship_spectre' },
   nova:     { name: 'NOVA',     icon: '🌟', accent: '#ffd166', color: 0xffd166, desc: 'Sayap swept · bola api ×1.7', speed: 370, scale: 1.2, hitbox: 1.1, dmgMult: 1.7, fireScale: 1.3, price: 1000, shopCode: 'ship_nova' },
-  titan:    { name: 'TITAN',    icon: '🛳️', accent: '#4ade80', color: 0x4ade80, desc: 'Kapaltempur 4 mesin · bola api ×2', speed: 285, scale: 1.55, hitbox: 1.3, dmgMult: 2, fireScale: 1.45, price: 1600, shopCode: 'ship_titan' }
+  titan:    { name: 'TITAN',    icon: '🛳️', accent: '#4ade80', color: 0x4ade80, desc: 'Kapaltempur 4 mesin · bola api ×2', speed: 285, scale: 1.55, hitbox: 1.3, dmgMult: 2, fireScale: 1.45, price: 1600, shopCode: 'ship_titan' },
+  crimson:  { name: 'CRIMSON',  icon: '🔴', accent: '#ff4d5e', color: 0xff4d5e, desc: 'Interceptor merah · lincah', speed: 360, scale: .92, hitbox: .92, dmgMult: 1.3, fireScale: 1.1, price: 700, shopCode: 'ship_crimson' },
+  azure:    { name: 'AZURE',    icon: '🔵', accent: '#3b82f6', color: 0x3b82f6, desc: 'Fighter biru elektrik · stabil', speed: 350, scale: 1, hitbox: 1, dmgMult: 1.2, fireScale: 1.05, price: 700, shopCode: 'ship_azure' },
+  solar:    { name: 'SOLAR',    icon: '🟡', accent: '#ffe066', color: 0xffe066, desc: 'Pesawat kuning surya · damage ×1.5', speed: 335, scale: 1.1, hitbox: 1.05, dmgMult: 1.5, fireScale: 1.2, price: 900, shopCode: 'ship_solar' },
+  rose:     { name: 'ROSE',     icon: '🌸', accent: '#ff7bd5', color: 0xff7bd5, desc: 'Fighter pink neon · ringan', speed: 400, scale: .8, hitbox: .8, dmgMult: 1.25, fireScale: 1.1, price: 800, shopCode: 'ship_rose' }
 };
 let ownedShips = new Set([
   ...FREE_SHIPS,
   ...JSON.parse(localStorage.getItem(SHIP_OWNED_KEY) || '[]')
 ]);
 const WEAPONS = {
-  pulse:   { name: 'PULSE CANNON', icon: '🔵', color: '#38e8ff', hex: 0x38e8ff, desc: 'Laser cepat seimbang', cd: .20, speed: 620, dmg: 1, shots: 1, spread: 0, pierce: 0, size: .32, len: 1 },
-  twin:    { name: 'TWIN BLASTER', icon: '⚡', color: '#ffd166', hex: 0xffd166, desc: '2 tembakan sejajar', cd: .18, speed: 680, dmg: 1, shots: 2, spread: 0, pierce: 0, size: .28, len: 1 },
-  lance:   { name: 'ION LANCE',    icon: '💜', color: '#ff4fa3', hex: 0xff4fa3, desc: 'Tembus hingga 3 alien', cd: .34, speed: 900, dmg: 1, shots: 1, spread: 0, pierce: 3, size: .22, len: 3.4 },
-  scatter: { name: 'NOVA SCATTER', icon: '🌟', color: '#ff9f43', hex: 0xff9f43, desc: '5 peluru menyebar', cd: .42, speed: 520, dmg: 1, shots: 5, spread: .42, pierce: 0, size: .26, len: .9 },
-  plasma:  { name: 'PLASMA CORE',  icon: '🟢', color: '#4ade80', hex: 0x4ade80, desc: 'Orb besar, damage 2', cd: .40, speed: 430, dmg: 2, shots: 1, spread: 0, pierce: 0, size: .78, len: 1.4 }
+  pulse:   { name: 'PULSE CANNON', icon: '🔵', color: '#38e8ff', hex: 0x38e8ff, desc: 'Laser sangat cepat', cd: .20, speed: 860, dmg: 1, shots: 1, spread: 0, pierce: 0, size: .32, len: 1 },
+  twin:    { name: 'TWIN BLASTER', icon: '⚡', color: '#ffd166', hex: 0xffd166, desc: '2 tembakan sejajar', cd: .18, speed: 940, dmg: 1, shots: 2, spread: 0, pierce: 0, size: .28, len: 1 },
+  lance:   { name: 'ION LANCE',    icon: '💜', color: '#ff4fa3', hex: 0xff4fa3, desc: 'Tembus hingga 3 alien', cd: .34, speed: 1250, dmg: 1, shots: 1, spread: 0, pierce: 3, size: .22, len: 3.4 },
+  scatter: { name: 'NOVA SCATTER', icon: '🌟', color: '#ff9f43', hex: 0xff9f43, desc: '5 peluru menyebar', cd: .42, speed: 760, dmg: 1, shots: 5, spread: .42, pierce: 0, size: .26, len: .9 },
+  plasma:  { name: 'PLASMA CORE',  icon: '🟢', color: '#4ade80', hex: 0x4ade80, desc: 'Orb besar, damage 2', cd: .40, speed: 640, dmg: 2, shots: 1, spread: 0, pierce: 0, size: .78, len: 1.4 }
 };
 let selectedShip = SHIP_MODELS[localStorage.getItem(SHIP_KEY)] && ownedShips.has(localStorage.getItem(SHIP_KEY))
   ? localStorage.getItem(SHIP_KEY) : 'vanguard';
@@ -1192,25 +1196,42 @@ class LCG {
   randint(a, b) { return a + Math.floor(this.random() * (b - a + 1)); }
 }
 
+const ENEMY_INFO = {
+  scout:  { label: 'SCARAB', score: 50,  color: '#a66bff', size: 36, hpMult: 1,   speedMult: 1 },
+  ant:    { label: 'ANT',     score: 60,  color: '#ff6b6b', size: 28, hpMult: .9,  speedMult: 1.2 },
+  wasp:   { label: 'WASP',    score: 70,  color: '#ffd166', size: 30, hpMult: .8,  speedMult: 1.45 },
+  raider: { label: 'STAG',    score: 80,  color: '#ff9f43', size: 38, hpMult: 1.1, speedMult: 1.1 },
+  mantis: { label: 'MANTIS',  score: 110, color: '#4ade80', size: 40, hpMult: 1.4, speedMult: .85 },
+  boss:   { label: 'RHINO',   score: 300, color: '#ff4fa3', size: 54, hpMult: 2.2, speedMult: .75 }
+};
+function waveRoster(w) {
+  if (w % 5 === 0) return ['boss', 'wasp', 'mantis', 'ant'];
+  if (w % 4 === 0) return ['mantis', 'ant', 'ant', 'wasp'];
+  if (w % 3 === 0) return ['wasp', 'wasp', 'scout', 'ant'];
+  if (w % 2 === 0) return ['raider', 'ant', 'wasp'];
+  return ['scout', 'wasp', 'ant', 'scout'];
+}
 function sectorName(w) {
-  if (w % 5 === 0) return 'RHINO HIVE GATE';
-  if (w % 2 === 0) return 'STAG SWARM BELT';
-  return 'SCARAB NEBULA';
+  const names = ['SCARAB NEBULA', 'WASP SWARM', 'MANTIS BELT', 'ANT TRAIL', 'RHINO HIVE GATE'];
+  return names[(w - 1) % names.length];
 }
 function spawnWave() {
   const rng = new LCG(session.seed + wave * 7919);
   const count = Math.min(3 + wave, 10);
   const baseSpeed = 60 + wave * 12;
   const hp = wave < 3 ? 1 : wave < 6 ? 2 : 3;
-  const type = wave % 5 === 0 ? 'boss' : wave % 2 === 0 ? 'raider' : 'scout';
-  const size = type === 'boss' ? 54 : 36;
+  const roster = waveRoster(wave);
   enemies = [];
   for (let i = 0; i < count; i++) {
+    const type = roster[i % roster.length];
+    const info = ENEMY_INFO[type];
+    const eHp = Math.max(1, Math.round(hp * info.hpMult));
+    const x = rng.randint(40, W - 40);
     enemies.push({
-      x: rng.randint(40, W - 40), y: -40 - i * 55,
-      w: size, h: size,
-      speed: baseSpeed + rng.randint(-10, 10),
-      hp, maxHp: hp, type,
+      x, baseX: x, y: -40 - i * 55,
+      w: info.size, h: info.size,
+      speed: (baseSpeed + rng.randint(-10, 10)) * info.speedMult,
+      hp: eHp, maxHp: eHp, type,
       phase: rng.random() * Math.PI * 2,
       mesh: null
     });
@@ -1361,7 +1382,7 @@ function killEnemy(index) {
   combo++;
   maxCombo = Math.max(maxCombo, combo);
   kills++;
-  const base = e.type === 'boss' ? 300 : e.type === 'raider' ? 80 : 50;
+  const base = (ENEMY_INFO[e.type] || ENEMY_INFO.scout).score;
   const gained = base + wave * 5 + combo * 10;
   score += gained;
   floatText('+' + gained, e.x, e.y - 12, 'score');
@@ -1371,7 +1392,9 @@ function killEnemy(index) {
     sfx('pickup');
   }
   shake = Math.max(shake, e.type === 'boss' ? 8 : 3);
-  burst(e.x, e.y, e.type === 'boss' ? '#ffd166' : '#ff9f43', e.type === 'boss' ? 40 : 20);
+  const eColor = (ENEMY_INFO[e.type] || ENEMY_INFO.scout).color;
+  burst(e.x, e.y, eColor, e.type === 'boss' ? 46 : 24);
+  burst(e.x, e.y, '#ffffff', e.type === 'boss' ? 14 : 6);
   if (e.mesh) dynamic.remove(e.mesh);
   sfx(e.type === 'boss' ? 'boss' : 'kill');
   if (Math.random() < .2) {
@@ -1442,7 +1465,14 @@ function update(dt) {
     if (b.y < -20 || b.x < -40 || b.x > W + 40) { dynamic.remove(b.mesh); bullets.splice(i, 1); }
   }
 
-  enemies.forEach(e => { e.y += e.speed * dt; });
+  const moveT = performance.now();
+  enemies.forEach(e => {
+    e.y += e.speed * dt;
+    if (e.type === 'wasp') e.x = e.baseX + Math.sin(moveT * .004 + e.phase) * 70;
+    else if (e.type === 'mantis') e.x = e.baseX + Math.sin(moveT * .0018 + e.phase) * 45;
+    else if (e.type === 'ant') e.x = e.baseX + Math.sin(moveT * .003 + e.phase) * 25;
+    e.x = Math.max(e.w / 2 + 4, Math.min(W - e.w / 2 - 4, e.x));
+  });
   for (let i = enemies.length - 1; i >= 0; i--) {
     const e = enemies[i];
     if (e.y > H + 40) { dynamic.remove(e.mesh); enemies.splice(i, 1); combo = 0; continue; }
@@ -1575,82 +1605,11 @@ function glowTexture(inner, outer) {
   g.fillRect(0, 0, 128, 128);
   return new THREE.CanvasTexture(c);
 }
-/* Awan nebula bertingkat untuk kesan luar angkasa, bukan bidang datar */
-[
-  { a: 'rgba(60,180,255,.5)',  b: 'rgba(30,60,180,.2)',  s: [140, 80], p: [28, 14, -115], o: .85 },
-  { a: 'rgba(255,80,170,.45)', b: 'rgba(120,20,120,.18)', s: [110, 70], p: [-38, 8, -105], o: .8 },
-  { a: 'rgba(120,255,200,.3)', b: 'rgba(20,120,110,.12)', s: [90, 55],  p: [0, -12, -125], o: .6 },
-  { a: 'rgba(255,190,80,.28)', b: 'rgba(140,70,10,.1)',   s: [70, 50],  p: [48, -6, -100], o: .6 }
-].forEach(n => {
-  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({
-    map: glowTexture(n.a, n.b), blending: THREE.AdditiveBlending,
-    depthWrite: false, transparent: true, opacity: n.o
-  }));
-  sprite.scale.set(n.s[0], n.s[1], 1);
-  sprite.position.set(n.p[0], n.p[1], n.p[2]);
-  scene.add(sprite);
-});
+/* Latar sengaja kosong: hanya bintang, debu, dan batu yang lewat. */
 
-/* Planet raksasa + satelit + planet jauh */
-const planet = new THREE.Mesh(
-  new THREE.SphereGeometry(14, 36, 24),
-  new THREE.MeshStandardMaterial({ color: 0x17356f, emissive: 0x08183c, roughness: .85, metalness: .15 })
-);
-planet.position.set(-34, 10, -92);
-scene.add(planet);
-const planetRing = new THREE.Mesh(
-  new THREE.TorusGeometry(21, .6, 8, 80),
-  new THREE.MeshBasicMaterial({ color: 0x38e8ff, transparent: true, opacity: .4 })
-);
-planetRing.position.copy(planet.position);
-planetRing.rotation.x = Math.PI / 2.35;
-scene.add(planetRing);
-const moon = new THREE.Mesh(
-  new THREE.SphereGeometry(5, 20, 14),
-  new THREE.MeshStandardMaterial({ color: 0x8093b8, roughness: 1, flatShading: true })
-);
-moon.position.set(32, 16, -112);
-scene.add(moon);
-const farPlanet = new THREE.Mesh(
-  new THREE.SphereGeometry(8, 24, 16),
-  new THREE.MeshStandardMaterial({ color: 0x5a2168, emissive: 0x2a0b38, roughness: .9 })
-);
-farPlanet.position.set(46, -6, -122);
-scene.add(farPlanet);
+/* Tanpa planet/cincin arena biar kesannya benar-benar angkasa kosong. */
 
-/* Arena pertahanan melingkar menggantikan grid kotak */
-const arena = new THREE.Group();
-arena.position.set(0, -5.2, -6);
-[14, 23, 32].forEach((r, i) => {
-  const ring = new THREE.Mesh(
-    new THREE.TorusGeometry(r, .07 + i * .02, 6, 90),
-    new THREE.MeshBasicMaterial({
-      color: i === 1 ? 0xff4fa3 : 0x38e8ff,
-      transparent: true, opacity: .3 - i * .06
-    })
-  );
-  ring.rotation.x = Math.PI / 2;
-  ring.position.y = i * .06;
-  arena.add(ring);
-});
-for (let i = 0; i < 12; i++) {
-  const a = (i / 12) * Math.PI * 2;
-  const tick = new THREE.Mesh(
-    new THREE.BoxGeometry(.1, .05, 2.6),
-    new THREE.MeshBasicMaterial({ color: 0x38e8ff, transparent: true, opacity: .3 })
-  );
-  tick.position.set(Math.cos(a) * 30, 0, Math.sin(a) * 30);
-  tick.rotation.y = a;
-  arena.add(tick);
-}
-const arenaGlow = new THREE.Sprite(new THREE.SpriteMaterial({
-  map: glowTexture('rgba(56,232,255,.16)', 'rgba(30,90,180,.05)'),
-  blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: .7
-}));
-arenaGlow.scale.set(64, 34, 1);
-arenaGlow.position.set(0, -6, -8);
-scene.add(arenaGlow);
-scene.add(arena);
+/* Cincin arena dan glow besar dihapus supaya latar terasa lapang. */
 
 /* Lintang dengan kedalaman + kedip */
 const starCount = LOW_POWER ? 380 : 1100;
@@ -1669,16 +1628,18 @@ const starField = new THREE.Points(starGeo, new THREE.PointsMaterial({
 }));
 scene.add(starField);
 
-/* Sabuk asteroid + kristal bercahaya melayang */
+/* Batu-batu luar angkasa yang benar-benar lewat melintasi layar */
 const rocks = new THREE.Group();
-for (let i = 0; i < (LOW_POWER ? 12 : 34); i++) {
+for (let i = 0; i < (LOW_POWER ? 16 : 44); i++) {
   const r = new THREE.Mesh(
-    new THREE.IcosahedronGeometry(.5 + Math.random() * 1.8, 0),
-    new THREE.MeshStandardMaterial({ color: 0x334466, roughness: 1, flatShading: true })
+    new THREE.IcosahedronGeometry(.5 + Math.random() * 2.1, 0),
+    new THREE.MeshStandardMaterial({ color: 0x3a4a66, roughness: 1, flatShading: true })
   );
-  r.position.set((Math.random() - .5) * 90, (Math.random() - .3) * 28, -85 + Math.random() * 105);
+  r.position.set((Math.random() - .5) * 95, (Math.random() - .3) * 30, -105 + Math.random() * 130);
   r.rotation.set(Math.random() * 3, Math.random() * 3, Math.random() * 3);
-  r.userData.spin = (Math.random() - .5) * .4;
+  r.userData.spin = (Math.random() - .5) * .5;
+  r.userData.speed = 14 + Math.random() * 34;
+  r.userData.drift = (Math.random() - .5) * 6;
   rocks.add(r);
 }
 for (let i = 0; i < (LOW_POWER ? 4 : 12); i++) {
@@ -1690,8 +1651,10 @@ for (let i = 0; i < (LOW_POWER ? 4 : 12); i++) {
       roughness: .3, flatShading: true
     })
   );
-  c.position.set((Math.random() - .5) * 80, (Math.random() - .2) * 24, -75 + Math.random() * 90);
+  c.position.set((Math.random() - .5) * 85, (Math.random() - .2) * 26, -95 + Math.random() * 110);
   c.userData.spin = (Math.random() - .5) * 1.2;
+  c.userData.speed = 18 + Math.random() * 40;
+  c.userData.drift = (Math.random() - .5) * 8;
   rocks.add(c);
 }
 scene.add(rocks);
@@ -1956,7 +1919,7 @@ function enhanceShip(g, id, info) {
   g.userData.enhanced = { lights, aura, blades, halos, guns, flames, engineXs };
 }
 
-/* ---- KUMBANG ALIEN: cangkang, elytra, taring, kaki, mata majemuk ---- */
+/* ---- SERANGGA ALIEN: cangkang, elytra, taring, kaki, mata majemuk ---- */
 function buildBeetle(g, p, style, dir, s) {
   const shell = new THREE.MeshStandardMaterial({
     color: p.shell, metalness: .75, roughness: .3,
@@ -2031,6 +1994,53 @@ function buildBeetle(g, p, style, dir, s) {
       jaw.position.set(side * .38 * s, -.18 * s, 1.9 * dir * s);
       g.add(track(jaw, jaws));
     });
+  } else if (style === 'wasp') {
+    /* Tawon: sayap bening berkipas + sengat di ekor. */
+    [-1, 1].forEach(side => {
+      const wing = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.6 * s, .8 * s),
+        new THREE.MeshBasicMaterial({
+          color: 0xcdeaff, transparent: true, opacity: .32,
+          side: THREE.DoubleSide, depthWrite: false
+        })
+      );
+      wing.position.set(side * .95 * s, .6 * s, -.25 * dir * s);
+      wing.rotation.set(-Math.PI / 2.3, 0, side * .35);
+      g.add(track(wing, wings));
+      const jaw = new THREE.Mesh(new THREE.ConeGeometry(.11 * s, .8 * s, 6), plate);
+      jaw.rotation.x = dir * Math.PI / 2;
+      jaw.position.set(side * .28 * s, -.08 * s, 1.85 * dir * s);
+      g.add(track(jaw, jaws));
+    });
+    const sting = new THREE.Mesh(new THREE.ConeGeometry(.13 * s, .95 * s, 6), plate);
+    sting.rotation.x = -dir * Math.PI / 2;
+    sting.position.set(0, -.12 * s, -1.7 * dir * s);
+    g.add(track(sting, jaws));
+  } else if (style === 'mantis') {
+    /* Mantis: dua kaki depan seperti capit yang siap memotong. */
+    [-1, 1].forEach(side => {
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(.16 * s, 1.1 * s, .16 * s), plate);
+      arm.position.set(side * .75 * s, -.05 * s, 1.05 * dir * s);
+      arm.rotation.z = side * .55;
+      g.add(track(arm, jaws));
+      const claw = new THREE.Mesh(new THREE.ConeGeometry(.15 * s, .8 * s, 5), plate);
+      claw.rotation.x = dir * Math.PI / 2.2;
+      claw.position.set(side * 1.15 * s, -.45 * s, 1.5 * dir * s);
+      g.add(track(claw, jaws));
+    });
+  } else if (style === 'ant') {
+    /* Semut: pinggang sempit memisahkan dada dan perut. */
+    const waist = new THREE.Mesh(new THREE.SphereGeometry(.34 * s, 10, 8), shell);
+    waist.scale.set(.8, .6, .9);
+    waist.position.set(0, .02 * s, .35 * dir * s);
+    g.add(waist);
+    [-1, 1].forEach(side => {
+      const jaw = new THREE.Mesh(new THREE.ConeGeometry(.1 * s, .7 * s, 6), plate);
+      jaw.rotation.x = dir * Math.PI / 2;
+      jaw.rotation.z = side * .22;
+      jaw.position.set(side * .26 * s, -.08 * s, 1.8 * dir * s);
+      g.add(track(jaw, jaws));
+    });
   } else {
     [-1, 1].forEach(side => {
       const jaw = new THREE.Mesh(new THREE.ConeGeometry(.13 * s, .9 * s, 6), plate);
@@ -2062,13 +2072,15 @@ function buildBeetle(g, p, style, dir, s) {
   });
   return { eyeMat, wings, legs, antennae, jaws, seam };
 }
-/* Pesawat tetap spaceship futuristik; hanya musuhnya yang berupa kumbang alien */
+/* Pesawat tetap spaceship futuristik; musuhnya berupa serangga alien */
 function buildShipModel(id) {
   const g = new THREE.Group();
   const info = SHIP_MODELS[id] || SHIP_MODELS.vanguard;
+  const colorShip = ['crimson', 'azure', 'solar', 'rose'].includes(id);
   const hull = new THREE.MeshStandardMaterial({
-    color: 0x0d2b52, metalness: .88, roughness: .2,
-    emissive: info.color, emissiveIntensity: .48
+    color: colorShip ? info.color : 0x0d2b52,
+    metalness: .88, roughness: .2,
+    emissive: info.color, emissiveIntensity: colorShip ? .32 : .48
   });
   const trim = new THREE.MeshStandardMaterial({
     color: info.color, metalness: .7, roughness: .26,
@@ -2207,6 +2219,31 @@ function buildShipModel(id) {
     glass.position.set(0, .42, -.7);
     g.add(glass);
     engine = addEngines(g, [-1.5, -.5, .5, 1.5], .6, info.color);
+  } else if (colorShip) {
+    /* Variasi warna: merah, biru, kuning, dan pink langsung terlihat. */
+    const body = new THREE.Mesh(new THREE.ConeGeometry(.82, 3.7, 5), hull);
+    body.rotation.x = -Math.PI / 2;
+    g.add(body);
+    [-1, 1].forEach(side => {
+      const wing = new THREE.Mesh(new THREE.BoxGeometry(2.9, .16, 1.25), trim);
+      wing.position.set(side * 1.6, -.05, .78);
+      wing.rotation.y = side * (id === 'solar' ? .12 : .34);
+      wing.rotation.z = side * (id === 'rose' ? -.24 : .14);
+      g.add(trackPart(wing, wings));
+      const tip = new THREE.Mesh(new THREE.ConeGeometry(.24, 1.35, 4), trim);
+      tip.rotation.x = -Math.PI / 2;
+      tip.position.set(side * 2.6, 0, .62);
+      g.add(trackPart(tip, wings));
+    });
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(.92, .08, 6, 28), trim);
+    ring.rotation.x = Math.PI / 2;
+    ring.position.z = .18;
+    g.add(ring);
+    glass = new THREE.Mesh(new THREE.SphereGeometry(.46, 12, 8), canopy);
+    glass.scale.set(.85, .5, 1.55);
+    glass.position.set(0, .36, -.45);
+    g.add(glass);
+    engine = addEngines(g, [-1.1, 1.1], .52, info.color);
   } else {
     const body = new THREE.Mesh(new THREE.ConeGeometry(.95, 3.4, 4), hull);
     body.rotation.x = -Math.PI / 2;
@@ -2240,8 +2277,11 @@ applyShipStats();
 
 const BEETLE_ENEMIES = {
   scout:  { shell: 0x1d123f, plate: 0xa66bff, eye: 0xff7bff, style: 'scarab', s: .85, bar: 2.2 },
+  ant:    { shell: 0x2a0b0b, plate: 0xff6b6b, eye: 0xffb3b3, style: 'ant',    s: .75, bar: 2.1 },
+  wasp:   { shell: 0x2a2105, plate: 0xffd166, eye: 0xfff3a0, style: 'wasp',   s: .8,  bar: 2.2 },
   raider: { shell: 0x4a2108, plate: 0xff9f43, eye: 0xffe066, style: 'stag',   s: 1.05, bar: 2.7 },
-  boss:   { shell: 0x4d0d31, plate: 0xff4fa3, eye: 0xff2d6f, style: 'rhino',  s: 1.5, bar: 3.8 }
+  mantis: { shell: 0x0b2a18, plate: 0x4ade80, eye: 0xb9ffcf, style: 'mantis', s: 1.1,  bar: 2.5 },
+  boss:   { shell: 0x4d0d31, plate: 0xff4fa3, eye: 0xff2d6f, style: 'rhino',  s: 1.5,  bar: 3.8 }
 };
 function makeEnemyMesh(type) {
   const g = new THREE.Group();
@@ -2478,7 +2518,12 @@ function syncMeshes(ts) {
   rocks.children.forEach((r, i) => {
     r.rotation.y += r.userData.spin * .016;
     r.rotation.x += r.userData.spin * .01;
-    r.position.y += Math.sin(ts * .0008 + i) * .004;
+    r.position.z += r.userData.speed * .016;
+    r.position.x += r.userData.drift * .016;
+    if (r.position.z > 34) {
+      r.position.z = -110 - Math.random() * 40;
+      r.position.x = (Math.random() - .5) * 95;
+    }
   });
   for (let i = 0; i < dustCount; i++) {
     dustPos[i * 3 + 1] += .035;
@@ -2487,11 +2532,7 @@ function syncMeshes(ts) {
   dustGeo.attributes.position.needsUpdate = true;
   keyLight.intensity = 1.12 + Math.sin(ts * .0017) * .12;
   if (!LOW_POWER) rimLight.intensity = 1.45 + Math.sin(ts * .0022) * .35;
-  arena.rotation.y += .0004;
-  planet.rotation.y += .0008;
-  planetRing.rotation.z += .0006;
-  moon.rotation.y -= .0005;
-  farPlanet.rotation.y += .0004;
+  /* Latar kosong: tidak ada arena/planet yang diputar. */
 
   camera.position.x = Math.sin(ts * .0003) * 1.3 + toWorldX(ship.x) * .06
     + (Math.random() - .5) * shake * .14;
@@ -2516,7 +2557,7 @@ function drawMinimap() {
   enemies.forEach(e => {
     const x = 168 + (e.x - W / 2) / (W / 2) * 132;
     const y = 190 - (e.y / H) * 160;
-    m.fillStyle = e.type === 'boss' ? '#ff4fa3' : e.type === 'raider' ? '#ff9f43' : '#a66bff';
+    m.fillStyle = (ENEMY_INFO[e.type] || ENEMY_INFO.scout).color;
     m.beginPath(); m.arc(x, y, e.type === 'boss' ? 7 : 4, 0, Math.PI * 2); m.fill();
   });
   m.fillStyle = '#38e8ff';

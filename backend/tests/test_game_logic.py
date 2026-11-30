@@ -25,7 +25,7 @@ def test_daily_seed_stabil():
 def test_difficulty_naik_per_wave():
     assert difficulty_for_wave(1)["count"] < difficulty_for_wave(5)["count"]
     assert difficulty_for_wave(1)["speed"] < difficulty_for_wave(5)["speed"]
-    assert difficulty_for_wave(10)["type"] == "boss"
+    assert "boss" in difficulty_for_wave(10)["types"]
 
 
 def test_spawn_wave_jumlah_dan_seed():

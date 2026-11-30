@@ -13,7 +13,14 @@ MODULUS = 2**31
 MULTIPLIER = 1103515245
 INCREMENT = 12345
 
-ENEMY_BASE = {"scout": 50, "raider": 80, "boss": 300}
+ENEMY_BASE = {
+    "scout": 50,
+    "ant": 60,
+    "wasp": 70,
+    "raider": 80,
+    "mantis": 110,
+    "boss": 300,
+}
 
 
 class LCGRandom:
@@ -39,13 +46,30 @@ def daily_seed(date_string: str) -> int:
     return int.from_bytes(digest[:4], "big") % MODULUS
 
 
+def wave_roster(wave: int) -> list:
+    """Campuran serangga per wave, seimbang dengan frontend."""
+    if wave % 5 == 0:
+        return ["boss", "wasp", "mantis", "ant"]
+    if wave % 4 == 0:
+        return ["mantis", "ant", "ant", "wasp"]
+    if wave % 3 == 0:
+        return ["wasp", "wasp", "scout", "ant"]
+    if wave % 2 == 0:
+        return ["raider", "ant", "wasp"]
+    return ["scout", "wasp", "ant", "scout"]
+
+
 def difficulty_for_wave(wave: int) -> dict:
     """Konfigurasi musuh untuk suatu wave."""
     count = min(3 + wave, 10)
     speed = 60 + wave * 12
     hp = 1 if wave < 3 else 2 if wave < 6 else 3
-    enemy_type = "boss" if wave % 5 == 0 else "raider" if wave % 2 == 0 else "scout"
-    return {"count": count, "speed": speed, "hp": hp, "type": enemy_type}
+    return {
+        "count": count,
+        "speed": speed,
+        "hp": hp,
+        "types": wave_roster(wave),
+    }
 
 
 def spawn_wave(wave: int, rng: LCGRandom, world_width: int = 800) -> list:
@@ -59,7 +83,7 @@ def spawn_wave(wave: int, rng: LCGRandom, world_width: int = 800) -> list:
                 "y": -40 - i * 55,
                 "speed": cfg["speed"] + rng.randint(-10, 10),
                 "hp": cfg["hp"],
-                "type": cfg["type"],
+                "type": cfg["types"][i % len(cfg["types"])],
             }
         )
     return enemies

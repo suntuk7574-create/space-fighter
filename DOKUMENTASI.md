@@ -11,7 +11,7 @@
 - Musuh turun dari atas dalam **wave**. Setiap wave jumlah, kecepatan, dan HP musuh meningkat.
 - Menembak musuh memberi poin; **combo** bertambah jika menembak terus-menerus dan reset saat terkena musuh / musuh kabur.
 - Ada 3 nyawa. Item **Pelindung** menambah 1 nyawa, **Rapid Fire** mempercepat tembakan.
-- Musuh berupa **kumbang alien**: `scout` (Scarab), `raider` (Stag Beetle), dan `boss` (Rhinoceros Beetle, muncul tiap wave ke-5).
+- Musuh berupa **serangga alien**: `scout` (Scarab), `ant` (Semut), `wasp` (Tawon), `mantis` (Mantis), `raider` (Stag Beetle), dan `boss` (Rhinoceros Beetle, muncul tiap wave ke-5).
 - Power-up acak (peluang 20% per kill): `repair` (+1 nyawa, maks 6), `rapid` (cooldown tembak ×0.55 selama 6 detik), `shield` (menyerap 1–2 serangan), `surge` (damage & ukuran bola api ×1.5 selama 6 detik), dan `coin` (+200 skor). Status aktif ditampilkan di HUD.
 - Suara game dihasilkan secara prosedural dengan **Web Audio API** (tembakan, ledakan, pickup, damage, shield, sektor baru, game over, dan ambien). Tidak ada file audio eksternal; tombol 🔊 / tombol `M` menyalakan atau mematikan suara.
 - Skor akhir dikirim ke backend, divalidasi, lalu masuk **leaderboard** dan memberi **koin**.
@@ -19,7 +19,7 @@
 
 **Fitur pembeda:** **Seed harian**. Backend membuat seed dari tanggal memakai SHA-256; frontend memakai LCG dengan seed yang sama sehingga pola spawn musuh reproducible untuk semua pemain pada hari itu.
 
-**Tampilan:** game dirender dalam **3D menggunakan Three.js**. Medan perangnya adalah **arena orbit luar angkasa** (cincin pertahanan melingkar, nebula berlapis, planet bercincin + satelit, sabuk asteroid dan kristal bercahaya, bintang berkedip, serta debu kosmik), bukan bidang grid kotak. **Musuh berupa kumbang alien** yang dibuat prosedural: cangkang, sayap keras (elytra), enam kaki, antena, mata majemuk bercahaya, taring dan tanduk. **Pesawat tetap spaceship futuristik dengan glow neon khas tiap model** (bilah sayap tajam, meriam kiri/kanan lengkap dengan kilat moncong saat menembak, lampu navigasi, api mesin, aura, dan jejak plasma dinamis) dan 6 model (Vanguard, Raptor, Phantom + premium SPECTRE mini, NOVA sayap lebar, TITAN kapaltempur besar yang dibeli di Shop) dan 5 pilihan senjata berupa **bola api** (Pulse Cannon, Twin Blaster, Ion Lance yang menembus musuh, Nova Scatter 5 bola api, dan Plasma Core damage 2). Pesawat premium memberi pengali damage bola api: SPECTRE ×1.4, NOVA ×1.7, TITAN ×2. Pilihan loadout disimpan di `localStorage`. **Menu loadout menampilkan preview pesawat, bar statistik (kecepatan, damage, fire rate, agilitas, DPS), tag stat di tiap kartu, dan item yang sedang dipakai.** Radar/sektor mini-map ada di sudut kanan atas. **Polish sinematik/arcade:** vignette + scanline halus, cahaya pinggir pink yang berdenyut di desktop, kilat layar saat terkena serangan, angka skor/damage melayang, `COMBO!` tiap 5 kill, HUD skor yang membesar saat bertambah, serta pop `SEKTOR xx` saat wave baru. Efek DOM dibatasi 16 elemen dan tetap dipangkas di LOW_POWER. Versi 2D canvas tetap disimpan sebagai `frontend/index-2d.html` sebagai cadangan.
+**Tampilan:** game dirender dalam **3D menggunakan Three.js**. Medan perangnya adalah **arena orbit luar angkasa** (angkasa kosong berbintang, debu kosmik, dan batu asteroid yang melintang lewat), bukan bidang grid kotak. **Musuh berupa serangga alien** (Scarab, Semut, Tawon, Mantis, Stag, Rhino) yang dibuat prosedural: cangkang, sayap keras (elytra), enam kaki, antena, mata majemuk bercahaya, taring dan tanduk. **Pesawat tetap spaceship futuristik dengan glow neon khas tiap model** (bilah sayap tajam, meriam kiri/kanan lengkap dengan kilat moncong saat menembak, lampu navigasi, api mesin, aura, dan jejak plasma dinamis) dan 10 model (Vanguard, Raptor, Phantom, CRIMSON merah, AZURE biru, SOLAR kuning, ROSE pink + premium SPECTRE mini, NOVA sayap lebar, TITAN kapaltempur besar) dan 5 pilihan senjata berupa **bola api** (Pulse Cannon, Twin Blaster, Ion Lance yang menembus musuh, Nova Scatter 5 bola api, dan Plasma Core damage 2). Pesawat premium memberi pengali damage bola api: SPECTRE ×1.4, NOVA ×1.7, TITAN ×2. Pilihan loadout disimpan di `localStorage`. **Menu loadout menampilkan preview pesawat, bar statistik (kecepatan, damage, fire rate, agilitas, DPS), tag stat di tiap kartu, dan item yang sedang dipakai.** Radar/sektor mini-map ada di sudut kanan atas. **Polish sinematik/arcade:** vignette + scanline halus, cahaya pinggir pink yang berdenyut di desktop, kilat layar saat terkena serangan, angka skor/damage melayang, `COMBO!` tiap 5 kill, HUD skor yang membesar saat bertambah, serta pop `SEKTOR xx` saat wave baru. Efek DOM dibatasi 16 elemen dan tetap dipangkas di LOW_POWER. Versi 2D canvas tetap disimpan sebagai `frontend/index-2d.html` sebagai cadangan.
 
 ---
 
@@ -29,7 +29,7 @@
 |---|---|---|
 | LCG (Linear Congruential Generator) | `app/game_logic.py`, `frontend/index.html` | Menghasilkan urutan acak deterministik dari seed harian. |
 | SHA-256 seed generation | `daily_seed()` | Mengubah tanggal menjadi angka seed 31-bit yang stabil. |
-| Difficulty scaling | `difficulty_for_wave()` | Jumlah musuh `3+wave` (max 10), kecepatan `60+12*wave`, HP naik di wave 3 & 6. |
+| Difficulty scaling | `difficulty_for_wave()` | Jumlah musuh `3+wave` (max 10), kecepatan `60+12*wave`, HP naik di wave 3 & 6, campuran 6 serangga per wave. |
 | Combo scoring | `score_for_kill()` | `poin = base + wave*5 + combo*10`. |
 | Collision detection (AABB sederhana) | `frontend/index.html` | Cek tabrakan peluru–musuh dan musuh–pesawat; mendukung damage dan peluru penembus (`pierce`). |
 | Weapon spread & pierce | `fireWeapon()` | Menyebarkan 5 peluru (Nova Scatter), menembak 2 sejajar (Twin), atau menembus 3 musuh (Ion Lance). |
@@ -214,7 +214,7 @@ Dokumentasi ini dapat dilengkapi tim dengan prompt/conversation log sesuai forma
 |---|---|
 | Backend 1 | Model & migrasi SQLAlchemy, koneksi DB |
 | Backend 2 | Endpoint FastAPI, validasi skor, leaderboard |
-| Frontend 1 | Scene 3D Three.js, model spaceship & kumbang alien musuh, arena orbit luar angkasa, radar mini-map, game loop, kontrol, collision |
+| Frontend 1 | Scene 3D Three.js, model spaceship & serangga alien musuh, angkasa kosong berbintang, radar mini-map, game loop, kontrol, collision |
 | Frontend 2 | Integrasi REST, auth panel, shop, leaderboard UI |
 | Dokumentasi | Diagram ER, dokumentasi API, catatan AI agent |
 | Testing | Unit test `game_logic.py`, uji manual end-to-end |
