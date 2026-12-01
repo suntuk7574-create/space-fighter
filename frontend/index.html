@@ -1520,7 +1520,8 @@ function fireWeapon() {
   const stats = SHIP_MODELS[selectedShip] || SHIP_MODELS.vanguard;
   const surge = buffs.surge > 0 ? 1.5 : 1;
   const dmg = w.dmg * (stats.dmgMult || 1) * surge;
-  const fireScale = (stats.fireScale || 1) * (surge > 1 ? 1.18 : 1);
+  // Sedikit lebih besar biar bola api lebih kelihatan, tapi tidak sampai memenuhi layar.
+  const fireScale = (stats.fireScale || 1) * (surge > 1 ? 1.18 : 1) * 1.12;
   for (let s = 0; s < w.shots; s++) {
     const t = w.shots === 1 ? 0 : (s / (w.shots - 1) - .5);
     const side = w.shots === 2 ? (s ? 1 : -1)
@@ -1536,7 +1537,7 @@ function fireWeapon() {
       y: ship.y - 24,
       vx: t * w.spread * 560,
       speed: w.speed, dmg, pierce: w.pierce, hit: new Set(),
-      w: w.size * 20 + 6, h: w.len * 20 + 10, mesh: null, scale: fireScale
+      w: (w.size * 20 + 6) * 1.12, h: (w.len * 20 + 10) * 1.12, mesh: null, scale: fireScale
     };
     b.mesh = makeFireball(selectedWeapon, w);
     b.mesh.scale.setScalar(fireScale);
