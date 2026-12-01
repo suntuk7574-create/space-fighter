@@ -664,12 +664,44 @@ let inventory = [];
 let equip = new Set();
 let session = null;
 
-async function api(path, options = {}) {
+let backendWait = null;
+function ensureBackendWait(maxMs = 150000) {
+  if (!backendWait) {
+    backendWait = waitForBackend(maxMs).finally(() => { backendWait = null; });
+  }
+  return backendWait;
+}
+function isRetryableNetworkError(e) {
+  return e instanceof TypeError || /Failed to fetch|NetworkError|Load failed/i.test(String((e && e.message) || e));
+}
+async function retryApi(path, options) {
+  if (navigator.onLine === false) throw new Error('Kamu sedang offline. Sambungkan internet lalu coba lagi.');
+  $('conn').textContent = '● Server sedang bangun...';
+  $('conn').className = 'pill';
+  if (!$('authPanel').classList.contains('hidden')) {
+    setMsg($('authMsg'), 'Server sedang bangun. Tunggu ±1 menit, jangan tutup halaman ini...');
+  }
+  const ok = await ensureBackendWait(120000);
+  if (!ok) {
+    $('conn').textContent = '● Server offline';
+    $('conn').className = 'pill err';
+    throw new Error('Server belum siap. Buka link /wake, tunggu ±1 menit, lalu coba lagi.');
+  }
+  return api(path, options, false);
+}
+async function api(path, options = {}, allowRetry = true) {
   const base = (localStorage.getItem(API_KEY) || DEFAULT_API).replace(/\/$/, '');
-  const res = await fetch(base + path, {
-    ...options,
-    headers: { 'Content-Type': 'application/json', ...(options.headers || {}) }
-  });
+  let res;
+  try {
+    res = await fetch(base + path, {
+      ...options,
+      headers: { 'Content-Type': 'application/json', ...(options.headers || {}) }
+    });
+  } catch (e) {
+    if (allowRetry && isRetryableNetworkError(e)) return retryApi(path, options);
+    throw e;
+  }
+  if (res.status === 503 && allowRetry) return retryApi(path, options);
   const text = await res.text();
   let data = null;
   try { data = text ? JSON.parse(text) : null; } catch (_) { data = text; }
@@ -718,7 +750,7 @@ async function waitForBackend(maxMs = 150000) {
 
 async function checkConnection() {
   try {
-    await api('/health');
+    await api('/health', {}, false);
     $('conn').textContent = '● Server terhubung';
     $('conn').className = 'pill ok';
     return true;
@@ -2860,7 +2892,7 @@ document.addEventListener('fullscreenchange', resizeScene);
   renderLoadout();
   syncMeshes(0);
   drawMinimap();
-  await waitForBackend();
+  await ensureBackendWait();
   await checkConnection();
   await restorePlayer();
   if (!player) showPanel('authPanel');
