@@ -742,29 +742,47 @@ let equip = new Set();
 let session = null;
 
 let backendWait = null;
-function ensureBackendWait(maxMs = 150000) {
+function ensureBackendWait(maxMs = 180000) {
   if (!backendWait) {
     backendWait = waitForBackend(maxMs).finally(() => { backendWait = null; });
   }
   return backendWait;
 }
 function isRetryableNetworkError(e) {
-  return e instanceof TypeError || /Failed to fetch|NetworkError|Load failed/i.test(String((e && e.message) || e));
+  return e instanceof TypeError || /Failed to fetch|NetworkError|Load failed|ERR_/i.test(String((e && e.message) || e));
 }
-async function retryApi(path, options) {
-  if (navigator.onLine === false) throw new Error('Kamu sedang offline. Sambungkan internet lalu coba lagi.');
+// Proxy SnapDeploy membalas 502/503/504 (kadang 520-524) selama container bangun.
+// Itu bukan error permanen, jadi harus diulang, bukan langsung ditampilkan ke pemain.
+function isRetryableStatus(status) {
+  return status === 502 || status === 503 || status === 504 || (status >= 520 && status <= 524);
+}
+function markWaking() {
   $('conn').textContent = '● Server sedang bangun...';
   $('conn').className = 'pill';
+}
+async function retryApi(path, options, attempts = 3) {
+  if (navigator.onLine === false) throw new Error('Kamu sedang offline. Sambungkan internet lalu coba lagi.');
+  markWaking();
   if (!$('authPanel').classList.contains('hidden')) {
     setMsg($('authMsg'), 'Server sedang bangun. Tunggu ±1 menit, jangan tutup halaman ini...');
   }
-  const ok = await ensureBackendWait(120000);
-  if (!ok) {
-    $('conn').textContent = '● Server offline';
-    $('conn').className = 'pill err';
-    throw new Error('Server belum siap. Buka link /wake, tunggu ±1 menit, lalu coba lagi.');
+  for (let i = 0; i < attempts; i++) {
+    const ok = await ensureBackendWait(i === 0 ? 180000 : 60000);
+    if (!ok) break;
+    try {
+      const result = await api(path, options, false);
+      $('conn').textContent = '● Server terhubung';
+      $('conn').className = 'pill ok';
+      return result;
+    } catch (e) {
+      const retryable = isRetryableNetworkError(e) || isRetryableStatus(e && e.status);
+      if (!retryable || i === attempts - 1) throw e;
+      await sleep(2000);
+    }
   }
-  return api(path, options, false);
+  $('conn').textContent = '● Server offline';
+  $('conn').className = 'pill err';
+  throw new Error('Server belum siap. Tunggu sebentar lalu coba lagi.');
 }
 async function api(path, options = {}, allowRetry = true) {
   const base = (localStorage.getItem(API_KEY) || DEFAULT_API).replace(/\/$/, '');
@@ -778,11 +796,15 @@ async function api(path, options = {}, allowRetry = true) {
     if (allowRetry && isRetryableNetworkError(e)) return retryApi(path, options);
     throw e;
   }
-  if (res.status === 503 && allowRetry) return retryApi(path, options);
+  if (allowRetry && isRetryableStatus(res.status)) return retryApi(path, options);
   const text = await res.text();
   let data = null;
   try { data = text ? JSON.parse(text) : null; } catch (_) { data = text; }
-  if (!res.ok) throw new Error((data && data.detail) || ('HTTP ' + res.status));
+  if (!res.ok) {
+    const err = new Error((data && data.detail) || ('HTTP ' + res.status));
+    err.status = res.status;
+    throw err;
+  }
   return data;
 }
 
@@ -791,36 +813,66 @@ const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 // Paket gratis SnapDeploy bisa tidur. Tunggu sampai bangun sebelum auto-login,
 // supaya sesi tersimpan tidak terhapus hanya karena cold start.
 let wakeWin = null;
+let wakeFrame = null;
 function openWakeWindow(base) {
   if (wakeWin && !wakeWin.closed) return;
   wakeWin = window.open(base + '/health', 'sfWake', 'width=1,height=1,left=-1000,top=-1000');
   // Kalau popup diblokir, buka saat pemain pertama kali menyentuh layar.
   if (!wakeWin) document.addEventListener('pointerdown', () => openWakeWindow(base), { once: true });
 }
+// Sinyal bangun yang tidak bisa diblokir popup blocker:
+// beacon gambar + iframe tersembunyi (navigasi nyata, bukan sekadar fetch).
+function sendWakePing(base) {
+  const url = base + '/health?wake=' + Date.now();
+  try { const img = new Image(); img.src = url; } catch (_) { /* opsional */ }
+  try {
+    fetch(url, { mode: 'no-cors', cache: 'no-store' }).catch(() => {});
+  } catch (_) { /* opsional */ }
+  try {
+    if (!wakeFrame || !wakeFrame.isConnected) {
+      wakeFrame = document.createElement('iframe');
+      wakeFrame.setAttribute('aria-hidden', 'true');
+      wakeFrame.tabIndex = -1;
+      wakeFrame.style.cssText = 'position:absolute;width:0;height:0;border:0;left:-9999px;top:-9999px;';
+      document.body.appendChild(wakeFrame);
+    }
+    wakeFrame.src = base + '/wake?return_to=' + encodeURIComponent(base + '/health') + '&_=' + Date.now();
+  } catch (_) { /* opsional */ }
+}
+function stopWakeHelpers() {
+  if (wakeWin && !wakeWin.closed) { try { wakeWin.close(); } catch (_) {} }
+  wakeWin = null;
+  if (wakeFrame) { try { wakeFrame.remove(); } catch (_) {} }
+  wakeFrame = null;
+}
 
-async function waitForBackend(maxMs = 150000) {
+async function waitForBackend(maxMs = 180000) {
   const started = Date.now();
   const base = (localStorage.getItem(API_KEY) || DEFAULT_API).replace(/\/$/, '');
-  let triedWake = false;
+  let lastPing = 0;
+  let triedPopup = false;
 
   while (Date.now() - started < maxMs) {
     try {
-      const res = await fetch(base + '/health', { cache: 'no-store' });
+      const res = await fetch(base + '/health?_=' + Date.now(), { cache: 'no-store' });
       if (res.ok) {
-        if (wakeWin && !wakeWin.closed) wakeWin.close();
+        stopWakeHelpers();
         return true;
       }
     } catch (_) { /* halaman "waking up" tidak punya CORS, dianggap belum siap */ }
-    $('conn').textContent = '● Server sedang bangun...';
-    $('conn').className = 'pill';
+    markWaking();
 
-    // Fetch lintas-origin tidak menyalakan container. Navigasi penuh di jendela
-    // kecil memicu wake signal SnapDeploy tanpa meninggalkan halaman game.
-    if (!triedWake && Date.now() - started > 8000) {
-      triedWake = true;
+    // Kirim sinyal bangun sejak awal dan ulangi tiap 15 detik kalau masih tidur.
+    if (Date.now() - lastPing > 15000) {
+      lastPing = Date.now();
+      sendWakePing(base);
+    }
+    // Popup sebagai sinyal tambahan bila browser mengizinkan.
+    if (!triedPopup && Date.now() - started > 6000) {
+      triedPopup = true;
       openWakeWindow(base);
     }
-    await sleep(5000);
+    await sleep(4000);
   }
   return false;
 }
@@ -832,6 +884,17 @@ async function checkConnection() {
     $('conn').className = 'pill ok';
     return true;
   } catch (e) {
+    if (isRetryableNetworkError(e) || isRetryableStatus(e && e.status)) {
+      const ok = await ensureBackendWait(60000);
+      if (ok) {
+        try {
+          await api('/health', {}, false);
+          $('conn').textContent = '● Server terhubung';
+          $('conn').className = 'pill ok';
+          return true;
+        } catch (_) { /* tetap tampil offline */ }
+      }
+    }
     $('conn').textContent = '● Server offline';
     $('conn').className = 'pill err';
     return false;
@@ -1149,7 +1212,14 @@ async function afterLogin() {
   await refreshInventory();
   showPanel('lobbyPanel');
 }
-async function restorePlayer() {
+let restoringPlayer = null;
+function restorePlayer() {
+  if (!restoringPlayer) {
+    restoringPlayer = restorePlayerInner().finally(() => { restoringPlayer = null; });
+  }
+  return restoringPlayer;
+}
+async function restorePlayerInner() {
   const id = localStorage.getItem(PLAYER_KEY);
   if (!id) return;
   try {
@@ -3111,6 +3181,23 @@ $('btnFullscreen').addEventListener('click', async () => {
 document.addEventListener('fullscreenchange', resizeScene);
 
 /* ===================== INIT ===================== */
+(function bindWakePill() {
+  const pill = $('conn');
+  pill.style.cursor = 'pointer';
+  pill.title = 'Klik untuk membangunkan server';
+  pill.addEventListener('click', async () => {
+    if (pill.classList.contains('ok')) { checkConnection(); return; }
+    markWaking();
+    const ok = await ensureBackendWait(180000);
+    if (ok) {
+      await checkConnection();
+      await restorePlayer();
+    } else {
+      pill.textContent = '● Server offline';
+      pill.className = 'pill err';
+    }
+  });
+})();
 (async function init() {
   $('btnSound').textContent = soundOn ? '🔊 Suara' : '🔇 Bisu';
   updateAdminVisibility();

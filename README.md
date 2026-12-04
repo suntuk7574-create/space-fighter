@@ -5,7 +5,7 @@ Game **shoot-'em-up 3D** berbasis browser untuk tugas full-stack: **FastAPI + SQ
 > **Link publik utama (langsung kebuka, tanpa laptop, tanpa kartu):**
 > https://suntuk7574-create.github.io/space-fighter/
 >
-> Frontend statis di GitHub Pages + backend cloud gratis SnapDeploy/Neon di `https://space-fighter-2a6cb.containers.snapdeploy.app`. Halaman game langsung tampil, tidak ada layar "Waking up container". Kalau backend sedang tidur, koneksi API pertama bisa nunggu ±1 menit lalu otomatis tersambung. Cek backend: `/health` → `{"status":"ok","game":"Space Fighter"}`. Akun, koin, skor, leaderboard, dan admin tetap memakai backend yang sama, jadi tidak ada data yang berubah.
+> Frontend statis di GitHub Pages + backend cloud gratis SnapDeploy/Neon di `https://space-fighter-2a6cb.containers.snapdeploy.app`. Halaman game langsung tampil, tidak ada layar "Waking up container". Kalau backend sedang tidur, koneksi API pertama bisa nunggu ±1 menit lalu otomatis tersambung; balasan gateway **502/503/504** saat container bangun juga diulang otomatis, dan pill status server bisa diklik untuk memicu bangun manual. Cek backend: `/health` → `{"status":"ok","game":"Space Fighter"}`. Akun, koin, skor, leaderboard, dan admin tetap memakai backend yang sama, jadi tidak ada data yang berubah.
 >
 > **Link lama (masih cloud):** https://space-fighter-2a6cb.containers.snapdeploy.app — satu origin, tapi container tidur ±1 menit saat dibuka setelah sepi. Detail: `PANDUAN-SNAPDEPLOY.md`.
 >

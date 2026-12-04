@@ -106,7 +106,7 @@ Setelah terhubung ke GitHub, setiap `git push` ke `main` otomatis redeploy.
 |---|---|
 | Deploy failed, log `unexpected keyword argument 'sslmode'` | Sudah diperbaiki di kode: `sslmode` dari Neon diterjemahkan otomatis ke `ssl_context` pg8000. Pastikan repo sudah pull commit terbaru. |
 | Health check gagal | Cek port 8000 dan Health Check Path `/health`. |
-| Web 503/loading lama | Container sedang bangun dari sleep. Tunggu ±1 menit. |
+| Web 503/502/504/loading lama | Container sedang bangun dari sleep. Tunggu ±1 menit; halaman game otomatis mencoba ulang. Pill status server di header juga bisa diklik untuk memicu bangun manual. |
 | Error database | Cek project Neon tidak di-pause dan string DB masih benar. |
 | Repo tidak muncul | Hubungkan GitHub di SnapDeploy, lalu pilih repo `space-fighter`. |
 
