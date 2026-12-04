@@ -27,6 +27,26 @@ class LoginIn(BaseModel):
     password: str
 
 
+class RecoverPasswordIn(BaseModel):
+    identifier: str = Field(min_length=3, max_length=120)
+    recovery_code: str = Field(min_length=6, max_length=40)
+    new_password: str = Field(min_length=4, max_length=100)
+
+
+class ChangePasswordIn(BaseModel):
+    current_password: str = Field(min_length=1, max_length=100)
+    new_password: str = Field(min_length=4, max_length=100)
+
+
+class RecoveryRequestIn(BaseModel):
+    current_password: str = Field(min_length=1, max_length=100)
+
+
+class RecoveryCodeOut(BaseModel):
+    message: str
+    recovery_code: str
+
+
 class PlayerOut(ORMBase):
     id: int
     username: str
@@ -38,6 +58,11 @@ class PlayerOut(ORMBase):
     is_admin: bool = False
     is_blocked: bool = False
     created_at: datetime
+
+
+class PlayerRegisterOut(PlayerOut):
+    # Ditampilkan sekali saat daftar; backend hanya menyimpan hash-nya.
+    recovery_code: Optional[str] = None
 
 
 class ItemOut(ORMBase):
@@ -168,6 +193,12 @@ class AdminStatsOut(BaseModel):
     valid_runs: int
     total_score: int
     coins_in_circulation: int
+
+
+class AdminPasswordResetOut(BaseModel):
+    message: str
+    temporary_password: str
+    recovery_code: str
 
 
 class BlockIn(BaseModel):

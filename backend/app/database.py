@@ -115,3 +115,12 @@ def init_db():
                         "ADD COLUMN is_blocked BOOLEAN NOT NULL DEFAULT FALSE"
                     )
                 )
+        if "recovery_code_hash" not in columns:
+            with engine.begin() as conn:
+                # Akun lama tetap bisa login; kode pemulihan dibuat belakangan.
+                conn.execute(
+                    text(
+                        "ALTER TABLE players "
+                        "ADD COLUMN recovery_code_hash VARCHAR(255)"
+                    )
+                )

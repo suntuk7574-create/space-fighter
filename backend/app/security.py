@@ -2,9 +2,13 @@
 
 import hashlib
 import hmac
+import re
 import secrets
 
 ROUNDS = 120_000
+
+# Tanpa huruf/angka yang mirip (0/O, 1/I/L) supaya kode mudah diketik dari HP.
+RECOVERY_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
 
 
 def hash_password(password: str) -> str:
@@ -26,3 +30,20 @@ def verify_password(password: str, stored: str) -> bool:
         return hmac.compare_digest(candidate, digest)
     except (ValueError, TypeError):
         return False
+
+
+def generate_recovery_code() -> str:
+    """Kode pemulihan ramah dibaca, contoh: SF-7K2M-9QX4."""
+    groups = [
+        "".join(secrets.choice(RECOVERY_ALPHABET) for _ in range(4))
+        for _ in range(2)
+    ]
+    return "SF-" + "-".join(groups)
+
+
+def normalize_recovery_code(value: str) -> str:
+    """Buang spasi/tanda hubung dan prefix SF sebelum di-hash/diverifikasi."""
+    cleaned = re.sub(r"[^A-Z0-9]", "", (value or "").upper())
+    if cleaned.startswith("SF"):
+        cleaned = cleaned[2:]
+    return cleaned

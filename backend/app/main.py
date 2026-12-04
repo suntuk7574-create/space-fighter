@@ -22,7 +22,12 @@ from sqlalchemy.orm import Session
 from . import models, schemas
 from .database import SessionLocal, get_db, init_db
 from .game_logic import daily_seed, validate_run
-from .security import hash_password, verify_password
+from .security import (
+    generate_recovery_code,
+    hash_password,
+    normalize_recovery_code,
+    verify_password,
+)
 
 app = FastAPI(title="Space Fighter API", version="1.0.0")
 
@@ -211,7 +216,23 @@ def make_username(email: str) -> str:
     return (base[:44] or "pilot") + secrets.token_hex(2)
 
 
-@app.post("/api/players/register", response_model=schemas.PlayerOut)
+def find_player_by_identifier(db: Session, identifier: str):
+    ident = (identifier or "").strip().lower()
+    if not ident:
+        return None
+    return (
+        db.query(models.Player)
+        .filter(
+            or_(
+                func.lower(models.Player.email) == ident,
+                func.lower(models.Player.username) == ident,
+            )
+        )
+        .first()
+    )
+
+
+@app.post("/api/players/register", response_model=schemas.PlayerRegisterOut)
 def register(payload: schemas.PlayerCreate, db: Session = Depends(get_db)):
     email = normalize_email(payload.email)
     if db.query(models.Player).filter(func.lower(models.Player.email) == email).first():
@@ -221,36 +242,103 @@ def register(payload: schemas.PlayerCreate, db: Session = Depends(get_db)):
     if db.query(models.Player).filter(func.lower(models.Player.username) == username.lower()).first():
         raise HTTPException(status_code=400, detail="Username sudah dipakai.")
 
+    recovery_code = generate_recovery_code()
     player = models.Player(
         username=username,
         email=email,
         display_name=payload.display_name.strip(),
         password_hash=hash_password(payload.password),
+        recovery_code_hash=hash_password(normalize_recovery_code(recovery_code)),
     )
     db.add(player)
     db.commit()
     db.refresh(player)
-    return player
+
+    result = schemas.PlayerRegisterOut.model_validate(player)
+    result.recovery_code = recovery_code
+    return result
 
 
 @app.post("/api/players/login", response_model=schemas.PlayerOut)
 def login(payload: schemas.LoginIn, db: Session = Depends(get_db)):
-    identifier = payload.identifier.strip().lower()
-    player = db.query(models.Player).filter(
-        or_(
-            func.lower(models.Player.email) == identifier,
-            func.lower(models.Player.username) == identifier,
-        )
-    ).first()
+    player = find_player_by_identifier(db, payload.identifier)
     if not player or not verify_password(payload.password, player.password_hash):
         raise HTTPException(status_code=401, detail="Email atau password salah.")
     ensure_not_blocked(player)
     return player
 
 
+@app.post("/api/players/recover", response_model=schemas.RecoveryCodeOut)
+def recover_password(
+    payload: schemas.RecoverPasswordIn, db: Session = Depends(get_db)
+):
+    """Lupa password: verifikasi kode pemulihan, lalu ganti password."""
+    generic_error = "Email/username atau kode pemulihan salah."
+    player = find_player_by_identifier(db, payload.identifier)
+    if not player or player.is_admin:
+        raise HTTPException(status_code=400, detail=generic_error)
+    if not player.recovery_code_hash:
+        raise HTTPException(
+            status_code=400,
+            detail=(
+                "Akun ini belum punya kode pemulihan. Minta admin reset password "
+                "dari Admin Console, lalu buat kode baru di menu Akun."
+            ),
+        )
+    if not verify_password(
+        normalize_recovery_code(payload.recovery_code), player.recovery_code_hash
+    ):
+        raise HTTPException(status_code=400, detail=generic_error)
+
+    ensure_not_blocked(player)
+    player.password_hash = hash_password(payload.new_password)
+    # Kode lama langsung tidak berlaku supaya tidak bisa dipakai ulang.
+    new_code = generate_recovery_code()
+    player.recovery_code_hash = hash_password(normalize_recovery_code(new_code))
+    db.commit()
+    return {
+        "message": "Password berhasil diubah. Simpan kode pemulihan baru ini.",
+        "recovery_code": new_code,
+    }
+
+
 @app.get("/api/players/{player_id}", response_model=schemas.PlayerOut)
 def get_player(player_id: int, db: Session = Depends(get_db)):
     return get_player_or_404(db, player_id)
+
+
+@app.post("/api/players/{player_id}/password", response_model=schemas.MessageOut)
+def change_password(
+    player_id: int, payload: schemas.ChangePasswordIn, db: Session = Depends(get_db)
+):
+    player = get_player_or_404(db, player_id)
+    if not verify_password(payload.current_password, player.password_hash):
+        raise HTTPException(status_code=400, detail="Password lama salah.")
+    ensure_not_blocked(player)
+    player.password_hash = hash_password(payload.new_password)
+    db.commit()
+    return {"message": "Password berhasil diganti."}
+
+
+@app.post(
+    "/api/players/{player_id}/recovery-code",
+    response_model=schemas.RecoveryCodeOut,
+)
+def create_recovery_code(
+    player_id: int, payload: schemas.RecoveryRequestIn, db: Session = Depends(get_db)
+):
+    """Buat kode pemulihan baru. Butuh password saat ini sebagai konfirmasi."""
+    player = get_player_or_404(db, player_id)
+    if not verify_password(payload.current_password, player.password_hash):
+        raise HTTPException(status_code=400, detail="Password salah.")
+    ensure_not_blocked(player)
+    new_code = generate_recovery_code()
+    player.recovery_code_hash = hash_password(normalize_recovery_code(new_code))
+    db.commit()
+    return {
+        "message": "Kode pemulihan baru dibuat. Kode lama tidak berlaku.",
+        "recovery_code": new_code,
+    }
 
 
 # ---------- ITEM & INVENTORY ----------
@@ -527,6 +615,32 @@ def set_player_blocked(
     db.commit()
     action = "diblokir" if payload.blocked else "dibuka blokirannya"
     return {"message": f"{target.display_name} {action}."}
+
+
+@app.post(
+    "/api/admin/players/{player_id}/reset-password",
+    response_model=schemas.AdminPasswordResetOut,
+)
+def admin_reset_password(
+    player_id: int,
+    admin: models.Player = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
+    """Reset password pemain yang lupa password dan tidak punya kode pemulihan."""
+    target = get_player_or_404(db, player_id)
+    if target.is_admin:
+        raise HTTPException(status_code=400, detail="Akun admin tidak bisa direset dari sini.")
+
+    temporary_password = generate_recovery_code()
+    recovery_code = generate_recovery_code()
+    target.password_hash = hash_password(temporary_password)
+    target.recovery_code_hash = hash_password(normalize_recovery_code(recovery_code))
+    db.commit()
+    return {
+        "message": f"Password {target.display_name} direset.",
+        "temporary_password": temporary_password,
+        "recovery_code": recovery_code,
+    }
 
 
 @app.get("/api/admin/scores", response_model=List[schemas.AdminScoreOut])

@@ -125,9 +125,12 @@ Dokumentasi otomatis: `http://localhost:8000/docs`
 | Method | Endpoint | Fungsi |
 |---|---|---|
 | GET | `/health` | Cek status server |
-| POST | `/api/players/register` | Daftar pemain (body: `email`, `display_name`, `password`, username opsional) |
+| POST | `/api/players/register` | Daftar pemain (body: `email`, `display_name`, `password`, username opsional). Response menyertakan `recovery_code` sekali. |
 | POST | `/api/players/login` | Login pakai email (body: `identifier`/`email`, `password`; username lama tetap didukung) |
 | GET | `/api/players/{id}` | Detail profil |
+| POST | `/api/players/recover` | Lupa password (body: `identifier`, `recovery_code`, `new_password`) → password baru + kode pemulihan baru |
+| POST | `/api/players/{id}/password` | Ganti password saat login (body: `current_password`, `new_password`) |
+| POST | `/api/players/{id}/recovery-code` | Buat kode pemulihan baru (body: `current_password`) |
 | GET | `/api/items` | Daftar item |
 | GET | `/api/players/{id}/inventory` | Inventory pemain |
 | POST | `/api/players/{id}/items/{code}/buy` | Beli item |
@@ -140,12 +143,15 @@ Dokumentasi otomatis: `http://localhost:8000/docs`
 | GET | `/api/admin/stats` | Statistik global (butuh `X-Admin-Token`) |
 | GET | `/api/admin/players` | Daftar semua pemain (termasuk status blokir) |
 | PATCH | `/api/admin/players/{id}/block` | Blokir / buka blokir (body: `{"blocked": true/false}`) |
+| POST | `/api/admin/players/{id}/reset-password` | Reset password pemain + kode pemulihan baru (khusus admin) |
 | GET | `/api/admin/scores` | Riwayat skor terakhir |
 | GET | `/api/admin/sessions` | Riwayat sesi terakhir |
 
 **Admin khusus:** hanya ada satu akun admin (`ADMIN_USERNAME`, default `admin`). Endpoint admin menolak permintaan tanpa token yang ditandatangani HMAC dengan `ADMIN_SECRET` (berlaku 24 jam). Token tidak bisa dipalsukan hanya dengan mengubah `player_id`. Di frontend, tombol **🛡️ Admin** dan **🛡️ Masuk sebagai Admin** disembunyikan dari pemain biasa; pemilik membuka pintu masuk lewat parameter portal pribadi (tidak didokumentasikan di sini), lalu token membuat tombol admin muncul hanya di perangkatnya. Konsol berisi statistik (termasuk jumlah pemain diblokir), tabel pemain, skor, dan sesi, plus aksi **Blokir / Buka**.
 
 **Blokir pemain:** kolom `players.is_blocked` (migrasi otomatis). Pemain diblokir ditolak saat login, beli item, dan mulai sesi (403); skor yang dikirim tanpa sengaja tetap ditandai invalid dan tidak memberi koin. Akun diblokir juga tidak muncul di leaderboard, sehingga **peringkat lawan tetap bisa dilihat pemain lain**. Admin tidak bisa memblokir dirinya sendiri. Kredensial default sebaiknya diganti lewat environment variable sebelum deploy.
+
+**Lupa password tanpa email:** saat daftar, backend membuat **kode pemulihan** acak berbentuk `SF-XXXX-XXXX`; yang disimpan hanya hash PBKDF2-nya, dan kode ditampilkan sekali di frontend. Pemain yang lupa password membuka **🔑 Lupa password?**, mengisi email/username + kode pemulihan + password baru. Setelah berhasil, kode lama otomatis tidak berlaku dan kode baru ditampilkan. Pemain yang sudah login bisa mengganti password atau membuat kode baru lewat pill nama pemain (menu **Akun Pilot**). Jika kode hilang, admin dapat menekan **Reset pass** di tabel Pemain; server membuat password sementara + kode pemulihan baru untuk diberikan ke pemain.
 
 Contoh `POST /api/games/1/finish`:
 

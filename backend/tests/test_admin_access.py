@@ -25,3 +25,14 @@ def test_endpoint_blokir_hanya_admin():
 def test_pemain_tidak_bisa_mengirim_status_blokir():
     assert "is_blocked" not in PlayerCreate.model_fields
     assert "blocked_players" in AdminStatsOut.model_fields
+
+
+def test_endpoint_reset_password_hanya_admin():
+    route = next(
+        r
+        for r in main.app.routes
+        if getattr(r, "path", "") == "/api/admin/players/{player_id}/reset-password"
+        and "POST" in getattr(r, "methods", set())
+    )
+    dependencies = [d.call for d in route.dependant.dependencies]
+    assert main.require_admin in dependencies

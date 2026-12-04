@@ -50,7 +50,8 @@
   .pill { background: rgba(12,22,52,.85); border: 1px solid var(--line); border-radius: 20px; padding: 7px 13px; font-size: 12px; color: var(--muted); }
   .pill.ok { color: var(--green); border-color: #1e6b45; box-shadow: 0 0 14px rgba(74,222,128,.2); }
   .pill.err { color: var(--red); border-color: #7a2b2b; }
-  .pill.player { color: var(--gold); border-color: #6b5623; }
+  .pill.player { color: var(--gold); border-color: #6b5623; cursor: pointer; }
+  .pill.player:hover { border-color: var(--gold); box-shadow: 0 0 14px rgba(255,209,102,.18); }
 
   .panel {
     background: linear-gradient(160deg, rgba(18,30,72,.92), rgba(7,11,30,.95));
@@ -202,6 +203,7 @@
     background: linear-gradient(160deg, #12205a, #080d22); border: 1px solid var(--cyan);
     border-radius: 20px; padding: 26px; max-width: 400px; width: 100%; text-align: center;
     box-shadow: 0 0 60px rgba(56,232,255,.22);
+    max-height: 92vh; overflow-y: auto;
   }
   .modal .icon { font-size: 48px; }
   .modal h2 { margin: 6px 0; }
@@ -320,6 +322,19 @@
   .badge.blocked { color: var(--red); border-color: #7a2b2b; }
   button.block-btn { background: #7a2b2b; color: #fff; box-shadow: none; padding: 5px 9px; font-size: 11px; }
   button.block-btn.unblock { background: #1e6b45; }
+  button.reset-btn { background: #27346a; color: var(--text); box-shadow: none; padding: 5px 9px; font-size: 11px; }
+  button.reset-btn:hover { background: #34458a; }
+  button.link-btn {
+    background: none; color: var(--cyan); box-shadow: none; padding: 6px 0;
+    font-size: 12px; font-weight: 700;
+  }
+  button.link-btn:hover { text-decoration: underline; transform: none; }
+  .recovery-code {
+    margin: 14px auto; padding: 14px 16px; border: 1px dashed var(--gold); border-radius: 12px;
+    background: rgba(255,209,102,.08); color: var(--gold); font-weight: 900;
+    font-size: clamp(18px, 5vw, 24px); letter-spacing: 2px; word-break: break-all;
+    user-select: all; -webkit-user-select: all;
+  }
 
   /* ===== MODE HP: area game lebih lebar & penuh layar ===== */
   @media (max-width: 700px) {
@@ -441,7 +456,7 @@
 
   <div class="topbar">
     <div class="pill" id="conn">Mengecek server...</div>
-    <div class="pill player" id="playerInfo">Belum login</div>
+    <div class="pill player" id="playerInfo" title="Akun & password">Belum login</div>
     <button class="secondary small" id="btnLobby">Hangar</button>
     <button class="secondary small" id="btnShop">Shop</button>
     <button class="secondary small" id="btnBoard">Leaderboard</button>
@@ -482,6 +497,9 @@
       <label>Password</label>
       <input id="regPass" type="password" placeholder="minimal 4 karakter" autocomplete="current-password">
       <div class="row"><button id="btnAuth">🚀 Masuk Sekarang</button></div>
+      <div class="row" style="margin-top:6px;justify-content:center">
+        <button type="button" class="link-btn hidden" id="btnForgot">🔑 Lupa password?</button>
+      </div>
       <div class="msg" id="authMsg"></div>
       <p class="tagline" style="font-size:11px;margin-top:8px">✓ Auto-login aktif setelah pertama kali masuk — cukup buka kembali link game-nya.</p>
       <div class="auth-divider">atau</div>
@@ -636,6 +654,65 @@
       <button class="secondary" id="btnBlockedBoard">Lihat Leaderboard</button>
       <button class="secondary" id="btnBlockedLogout">Keluar Akun</button>
     </div>
+  </div>
+</div>
+
+<div class="overlay hidden" id="recoverOverlay">
+  <div class="modal">
+    <div class="icon">🔑</div>
+    <h2>Lupa Password</h2>
+    <p>Masukkan kode pemulihan yang muncul saat kamu daftar. Kode berbentuk <b>SF-XXXX-XXXX</b>.</p>
+    <label>Email atau username</label>
+    <input id="recoverId" placeholder="nama@email.com / username" autocomplete="username">
+    <label>Kode pemulihan</label>
+    <input id="recoverCode" placeholder="SF-XXXX-XXXX" autocomplete="off" autocapitalize="characters">
+    <label>Password baru</label>
+    <input id="recoverPass" type="password" placeholder="minimal 4 karakter" autocomplete="new-password">
+    <label>Ulangi password baru</label>
+    <input id="recoverPass2" type="password" placeholder="ulangi password baru" autocomplete="new-password">
+    <div class="row" style="justify-content:center">
+      <button id="btnRecover">Ubah Password</button>
+      <button class="secondary" id="btnRecoverCancel">Batal</button>
+    </div>
+    <div class="msg" id="recoverMsg"></div>
+    <p class="tagline" style="font-size:11px;margin-top:6px">Tidak punya kode? Minta pemilik game reset dari Admin Console.</p>
+  </div>
+</div>
+
+<div class="overlay hidden" id="accountOverlay">
+  <div class="modal">
+    <div class="icon">👨‍🚀</div>
+    <h2>Akun Pilot</h2>
+    <p id="accountName">Pilot</p>
+    <label>Password lama</label>
+    <input id="accOldPass" type="password" placeholder="password saat ini" autocomplete="current-password">
+    <label>Password baru</label>
+    <input id="accNewPass" type="password" placeholder="minimal 4 karakter" autocomplete="new-password">
+    <label>Ulangi password baru</label>
+    <input id="accNewPass2" type="password" placeholder="ulangi password baru" autocomplete="new-password">
+    <div class="row" style="justify-content:center">
+      <button id="btnChangePass">Ganti Password</button>
+      <button class="secondary" id="btnMakeCode">Buat Kode Pemulihan</button>
+    </div>
+    <div class="msg" id="accountMsg"></div>
+    <div class="row" style="justify-content:center;margin-top:12px">
+      <button class="secondary" id="btnAccountClose">Tutup</button>
+      <button class="secondary" id="btnAccountLogout">Keluar Akun</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay hidden" id="codeOverlay">
+  <div class="modal">
+    <div class="icon">🔑</div>
+    <h2>Kode Pemulihan</h2>
+    <p id="codeHelp">Simpan kode ini di tempat aman. Kode hanya ditampilkan sekali.</p>
+    <div class="recovery-code" id="recoveryCode">SF-XXXX-XXXX</div>
+    <div class="row" style="justify-content:center">
+      <button id="btnCopyCode">Salin Kode</button>
+      <button class="secondary" id="btnCodeDone">Sudah Disimpan</button>
+    </div>
+    <div class="msg" id="codeMsg"></div>
   </div>
 </div>
 
@@ -866,7 +943,7 @@ function sfx(name, extra) {
 function startAmbient() {
   if (!soundOn || !initAudio() || ambient) return;
   try {
-    const g = audioCtx.createGain(); g.gain.value = .016;
+    const g = audioCtx.createGain(); g.gain.value = .0075;
     const o1 = audioCtx.createOscillator(), o2 = audioCtx.createOscillator(), lfo = audioCtx.createOscillator();
     const lfoGain = audioCtx.createGain();
     o1.type = 'sine'; o1.frequency.value = 55;
@@ -901,6 +978,7 @@ function setAuthMode(mode) {
   $('btnLogin').classList.toggle('active', mode === 'login');
   $('btnRegister').classList.toggle('active', mode === 'register');
   $('registerFields').classList.toggle('hidden', mode !== 'register');
+  $('btnForgot').classList.toggle('hidden', mode !== 'login');
   $('authTitle').textContent = mode === 'login' ? 'Selamat datang, Pilot' : 'Bergabung dengan armada';
   $('authSub').textContent = mode === 'login'
     ? 'Masuk pakai email. Sesi tersimpan otomatis di perangkat ini.'
@@ -910,6 +988,7 @@ function setAuthMode(mode) {
 }
 $('btnLogin').addEventListener('click', () => setAuthMode('login'));
 $('btnRegister').addEventListener('click', () => setAuthMode('register'));
+setAuthMode('login');
 
 async function doAuth() {
   const email = $('regEmail').value.trim();
@@ -923,9 +1002,17 @@ async function doAuth() {
         ...($('regUser').value.trim() ? { username: $('regUser').value.trim() } : {})
       };
   try {
-    player = await api('/api/players/' + authMode, { method: 'POST', body: JSON.stringify(body) });
+    const result = await api('/api/players/' + authMode, { method: 'POST', body: JSON.stringify(body) });
+    const newRecoveryCode = authMode === 'register' ? result.recovery_code : '';
+    player = result;
     localStorage.setItem(PLAYER_KEY, String(player.id));
     await afterLogin();
+    if (newRecoveryCode) {
+      showRecoveryCode(
+        newRecoveryCode,
+        'Akun berhasil dibuat. Simpan kode pemulihan ini — dipakai kalau kamu lupa password.'
+      );
+    }
   } catch (e) { setMsg($('authMsg'), e.message, true); }
 }
 $('btnAuth').addEventListener('click', doAuth);
@@ -933,8 +1020,128 @@ $('btnAuth').addEventListener('click', doAuth);
   if (e.key === 'Enter') doAuth();
 }));
 
+/* ---- Lupa password / kode pemulihan / ganti password ---- */
+let recoveryCodeValue = '';
+function showRecoveryCode(code, help) {
+  recoveryCodeValue = code;
+  $('recoveryCode').textContent = code;
+  $('codeHelp').textContent = help || 'Simpan kode ini di tempat aman. Kode hanya ditampilkan sekali.';
+  setMsg($('codeMsg'), '');
+  $('codeOverlay').classList.remove('hidden');
+}
+$('btnCopyCode').addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText(recoveryCodeValue);
+    setMsg($('codeMsg'), '✓ Kode disalin. Tempel di catatan amanmu.');
+  } catch (_) {
+    setMsg($('codeMsg'), 'Salin manual: ' + recoveryCodeValue);
+  }
+});
+$('btnCodeDone').addEventListener('click', () => $('codeOverlay').classList.add('hidden'));
+
+function openRecover() {
+  $('recoverId').value = $('regEmail').value.trim();
+  $('recoverCode').value = '';
+  $('recoverPass').value = '';
+  $('recoverPass2').value = '';
+  setMsg($('recoverMsg'), '');
+  $('recoverOverlay').classList.remove('hidden');
+}
+$('btnForgot').addEventListener('click', openRecover);
+$('btnRecoverCancel').addEventListener('click', () => $('recoverOverlay').classList.add('hidden'));
+
+async function doRecover() {
+  const identifier = $('recoverId').value.trim();
+  const code = $('recoverCode').value.trim();
+  const pass = $('recoverPass').value;
+  const pass2 = $('recoverPass2').value;
+  if (!identifier) return setMsg($('recoverMsg'), 'Isi email atau username dulu.', true);
+  if (!code) return setMsg($('recoverMsg'), 'Isi kode pemulihan (SF-XXXX-XXXX).', true);
+  if (pass.length < 4) return setMsg($('recoverMsg'), 'Password baru minimal 4 karakter.', true);
+  if (pass !== pass2) return setMsg($('recoverMsg'), 'Password baru dan ulangannya belum sama.', true);
+  try {
+    const res = await api('/api/players/recover', {
+      method: 'POST',
+      body: JSON.stringify({ identifier, recovery_code: code, new_password: pass })
+    });
+    $('recoverOverlay').classList.add('hidden');
+    setAuthMode('login');
+    $('regEmail').value = identifier;
+    $('regPass').value = pass;
+    setMsg($('authMsg'), '✓ Password berhasil diubah. Tekan Masuk Sekarang.');
+    if (res.recovery_code) {
+      showRecoveryCode(
+        res.recovery_code,
+        'Password berhasil diubah. Ini kode pemulihan BARU — kode lama sudah tidak berlaku.'
+      );
+    }
+  } catch (e) { setMsg($('recoverMsg'), e.message, true); }
+}
+$('btnRecover').addEventListener('click', doRecover);
+['recoverId', 'recoverCode', 'recoverPass', 'recoverPass2'].forEach(id => $(id).addEventListener('keydown', e => {
+  if (e.key === 'Enter') doRecover();
+}));
+
+function openAccount() {
+  if (!player) return showPanel('authPanel');
+  $('accountName').textContent = `${player.display_name} · @${player.username}`;
+  $('accOldPass').value = '';
+  $('accNewPass').value = '';
+  $('accNewPass2').value = '';
+  setMsg($('accountMsg'), '');
+  $('accountOverlay').classList.remove('hidden');
+}
+$('playerInfo').addEventListener('click', openAccount);
+$('btnAccountClose').addEventListener('click', () => $('accountOverlay').classList.add('hidden'));
+$('btnAccountLogout').addEventListener('click', () => {
+  localStorage.removeItem(PLAYER_KEY);
+  player = null;
+  inventory = [];
+  equip = new Set();
+  $('accountOverlay').classList.add('hidden');
+  $('playerInfo').textContent = 'Belum login';
+  updateAdminVisibility();
+  showPanel('authPanel');
+});
+
+async function doChangePassword() {
+  if (!player) return;
+  const oldPass = $('accOldPass').value;
+  const newPass = $('accNewPass').value;
+  const newPass2 = $('accNewPass2').value;
+  if (!oldPass) return setMsg($('accountMsg'), 'Isi password lama dulu.', true);
+  if (newPass.length < 4) return setMsg($('accountMsg'), 'Password baru minimal 4 karakter.', true);
+  if (newPass !== newPass2) return setMsg($('accountMsg'), 'Password baru dan ulangannya belum sama.', true);
+  try {
+    const res = await api(`/api/players/${player.id}/password`, {
+      method: 'POST',
+      body: JSON.stringify({ current_password: oldPass, new_password: newPass })
+    });
+    $('accOldPass').value = '';
+    $('accNewPass').value = '';
+    $('accNewPass2').value = '';
+    setMsg($('accountMsg'), '✓ ' + res.message);
+  } catch (e) { setMsg($('accountMsg'), e.message, true); }
+}
+$('btnChangePass').addEventListener('click', doChangePassword);
+
+async function doMakeRecoveryCode() {
+  if (!player) return;
+  const pass = $('accOldPass').value;
+  if (!pass) return setMsg($('accountMsg'), 'Isi password lama dulu untuk membuat kode pemulihan.', true);
+  try {
+    const res = await api(`/api/players/${player.id}/recovery-code`, {
+      method: 'POST',
+      body: JSON.stringify({ current_password: pass })
+    });
+    setMsg($('accountMsg'), '✓ Kode pemulihan baru dibuat.');
+    showRecoveryCode(res.recovery_code, 'Kode pemulihan baru. Kode lama sudah tidak berlaku — simpan yang ini.');
+  } catch (e) { setMsg($('accountMsg'), e.message, true); }
+}
+$('btnMakeCode').addEventListener('click', doMakeRecoveryCode);
+
 async function afterLogin() {
-  $('playerInfo').textContent = `${player.display_name} · ${player.coins} koin`;
+  $('playerInfo').textContent = `${player.display_name} · ${player.coins} koin · ⚙️`;
   updateHero();
   $('blockedOverlay').classList.add('hidden');
   updateAdminVisibility();
@@ -1043,7 +1250,7 @@ async function renderShop() {
             selectShip(shipId);
           }
           player = await api('/api/players/' + player.id);
-          $('playerInfo').textContent = `${player.display_name} · ${player.coins} koin`;
+          $('playerInfo').textContent = `${player.display_name} · ${player.coins} koin · ⚙️`;
           await refreshInventory();
           setMsg($('shopMsg'), shipId ? `${SHIP_MODELS[shipId].name} berhasil dibeli dan dipakai!` : res.message);
         } catch (e) { setMsg($('shopMsg'), e.message, true); }
@@ -1171,6 +1378,20 @@ async function setPlayerBlocked(playerId, blocked) {
     await loadAdmin();
   } catch (e) { setMsg($('adminMsg'), e.message, true); }
 }
+async function resetPlayerPassword(playerId, displayName) {
+  if (!confirm(`Reset password ${displayName}? Password lama tidak akan berlaku lagi.`)) return;
+  try {
+    const res = await adminApi(`/api/admin/players/${playerId}/reset-password`, { method: 'POST' });
+    alert(
+      `${res.message}\n\n` +
+      `Password sementara: ${res.temporary_password}\n` +
+      `Kode pemulihan: ${res.recovery_code}\n\n` +
+      'Berikan keduanya ke pemain. Minta dia login lalu ganti password di menu Akun.'
+    );
+    setMsg($('adminMsg'), res.message + ' Password sementara + kode pemulihan sudah ditampilkan.');
+    await loadAdmin();
+  } catch (e) { setMsg($('adminMsg'), e.message, true); }
+}
 async function loadAdmin() {
   try {
     const [stats, rows] = await Promise.all([
@@ -1186,6 +1407,9 @@ async function loadAdmin() {
     $('adminContent').innerHTML = renderAdminTable(adminTab, rows);
     $('adminContent').querySelectorAll('[data-block-id]').forEach(btn => {
       btn.addEventListener('click', () => setPlayerBlocked(+btn.dataset.blockId, btn.dataset.blocked === '1'));
+    });
+    $('adminContent').querySelectorAll('[data-reset-id]').forEach(btn => {
+      btn.addEventListener('click', () => resetPlayerPassword(+btn.dataset.resetId, btn.dataset.resetName));
     });
     setMsg($('adminMsg'), '');
   } catch (e) { setMsg($('adminMsg'), e.message, true); }
@@ -1203,7 +1427,7 @@ function renderAdminTable(tab, rows) {
       const blocked = r.is_blocked ? ' <span class="badge blocked">BLOKIR</span>' : '';
       const action = r.is_admin
         ? '—'
-        : `<button class="block-btn${r.is_blocked ? ' unblock' : ''}" data-block-id="${r.id}" data-blocked="${r.is_blocked ? '0' : '1'}">${r.is_blocked ? 'Buka' : 'Blokir'}</button>`;
+        : `<button class="reset-btn" data-reset-id="${r.id}" data-reset-name="${esc(r.display_name)}">Reset pass</button> <button class="block-btn${r.is_blocked ? ' unblock' : ''}" data-block-id="${r.id}" data-blocked="${r.is_blocked ? '0' : '1'}">${r.is_blocked ? 'Buka' : 'Blokir'}</button>`;
       return `<tr><td>${r.id}</td><td>${esc(r.username)}</td><td>${esc(r.display_name)}</td><td>${r.best_score}</td><td>${r.coins}</td><td>${role}${blocked}</td><td>${action}</td></tr>`;
     }
     if (tab === 'scores') return `<tr><td>${r.id}</td><td>${esc(r.display_name)}</td><td>${r.score}</td><td>${r.wave}</td><td>${r.enemies_killed}</td><td>${r.validated ? '<span class="badge valid">VALID</span>' : 'invalid'}</td></tr>`;
@@ -2795,7 +3019,7 @@ async function finishRun() {
       })
     });
     player = await api('/api/players/' + player.id);
-    $('playerInfo').textContent = `${player.display_name} · ${player.coins} koin`;
+    $('playerInfo').textContent = `${player.display_name} · ${player.coins} koin · ⚙️`;
     showResult(res);
   } catch (e) {
     showResult({ valid: false, reason: e.message, score, rank: null, coins_earned: 0 });
