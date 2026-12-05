@@ -1004,19 +1004,8 @@ function sfx(name, extra) {
   }
 }
 function startAmbient() {
-  if (!soundOn || !initAudio() || ambient) return;
-  try {
-    const g = audioCtx.createGain(); g.gain.value = .0075;
-    const o1 = audioCtx.createOscillator(), o2 = audioCtx.createOscillator(), lfo = audioCtx.createOscillator();
-    const lfoGain = audioCtx.createGain();
-    o1.type = 'sine'; o1.frequency.value = 55;
-    o2.type = 'sine'; o2.frequency.value = 82.5;
-    lfo.frequency.value = .22; lfoGain.gain.value = .007;
-    lfo.connect(lfoGain); lfoGain.connect(g.gain);
-    o1.connect(g); o2.connect(g); g.connect(masterGain);
-    o1.start(); o2.start(); lfo.start();
-    ambient = { o1, o2, lfo };
-  } catch (_) { /* audio opsional */ }
+  // Sengaja tidak ada suara latar. Drone 55 Hz + 82.5 Hz yang lama terdengar
+  // seperti dengung kipas di speaker HP, jadi dihapus. Efek tembakan/ledakan tetap ada.
 }
 function stopAmbient() {
   if (!ambient) return;
