@@ -239,6 +239,25 @@
     45% { filter: brightness(1.12) saturate(1.25); }
     100% { filter: none; }
   }
+  /* Efek kaca kokpit pecah saat pesawat ditabrak batu luar angkasa. */
+  .crack-fx {
+    position: absolute; inset: 0; z-index: 6; pointer-events: none; overflow: hidden;
+    animation: crackFade 1.8s ease-out forwards;
+  }
+  .crack-fx path, .crack-fx circle {
+    fill: none; stroke: rgba(225,248,255,.95); stroke-width: 1.2px;
+    vector-effect: non-scaling-stroke;
+    filter: drop-shadow(0 0 3px rgba(120,225,255,.95));
+  }
+  .crack-fx circle { stroke-width: 2px; stroke: rgba(255,255,255,.92); }
+  @keyframes crackFade {
+    0% { opacity: 0; transform: scale(1.015); }
+    6% { opacity: 1; transform: scale(1); }
+    62% { opacity: 1; }
+    100% { opacity: 0; }
+  }
+  .hud .box.low { color: #ff9a9a; border-color: #6e2330; box-shadow: 0 0 18px rgba(255,70,90,.22); }
+  .hud .box.low b { color: #ff6b6b; }
   /* Pop skor / damage ala arcade, Number di-render DOM supaya ringan. */
   .fx-float {
     position: absolute; z-index: 4; pointer-events: none; white-space: nowrap;
@@ -551,6 +570,7 @@
       <div class="box">Skor <b id="hudScore">0</b></div>
       <div class="box">Sektor <b id="hudWave">1</b></div>
       <div class="box">Nyawa <b id="hudLives">3</b></div>
+      <div class="box">Bensin <b id="hudFuel">100%</b></div>
       <div class="box">Combo <b id="hudCombo">0</b></div>
       <div class="box">Senjata <b id="hudWeapon">PULSE</b></div>
       <div class="box">Seed <b id="hudSeed">-</b></div>
@@ -569,7 +589,7 @@
       <button class="secondary small icon-btn" id="btnSound">🔊 Suara</button>
       <button class="secondary small" id="btnFullscreen">⛶ Layar Penuh</button>
     </div>
-    <p class="hint">HP: tempel &amp; geser jari ke mana saja di layar — pesawat bebas mengikuti (atas/bawah/kiri/kanan) dan <b>tembak otomatis</b> selama jari menempel. Lepas jari = berhenti. Tanpa tombol.<br>Keyboard (desktop): A/D/←/→ + W/S/↑/↓ = gerak &nbsp;|&nbsp; SPACE = tembak &nbsp;|&nbsp; P = pause &nbsp;|&nbsp; M = suara<br>Kumpulkan ⚡ Rapid · 🛡️ Shield · 🔥 Surge · 💚 Repair dari alien yang dikalahkan.</p>
+    <p class="hint">HP: tempel &amp; geser jari ke mana saja di layar — pesawat bebas mengikuti (atas/bawah/kiri/kanan) dan <b>tembak otomatis</b> selama jari menempel. Lepas jari = berhenti. Tanpa tombol.<br>Keyboard (desktop): A/D/←/→ + W/S/↑/↓ = gerak &nbsp;|&nbsp; SPACE = tembak &nbsp;|&nbsp; P = pause &nbsp;|&nbsp; M = suara<br>Bensin ⛽ terkuras selama terbang — kalahkan musuh atau ambil tabung ⛽ untuk isi ulang. Hindari ☄️ batu: kalau kena, kaca kokpit pecah dan nyawa berkurang. ⚡ Rapid · 🛡️ Shield · 🔥 Surge · 💚 Repair juga bisa jatuh.</p>
   </section>
 
   <section class="panel hidden shop-panel" id="shopPanel">
@@ -996,6 +1016,7 @@ function sfx(name, extra) {
     case 'hit': noise(.06, .045, 2600); break;
     case 'pickup': tone(660, .09, 'sine', .085, 880); tone(880, .13, 'sine', .075, 1320, .07); break;
     case 'damage': tone(220, .24, 'sawtooth', .11, 70); noise(.18, .085, 700); break;
+    case 'glass': noise(.16, .075, 5200); tone(1900, .12, 'triangle', .05, 720); noise(.1, .045, 3200); break;
     case 'shield': tone(900, .2, 'sine', .1, 1500); break;
     case 'wave': tone(520, .12, 'triangle', .08, 780); tone(780, .18, 'triangle', .08, 1040, .11); break;
     case 'over': tone(420, .3, 'triangle', .1, 180); tone(300, .35, 'triangle', .09, 120, .2);
@@ -1498,8 +1519,10 @@ function renderAdminTable(tab, rows) {
 /* ===================== LOGIKA GAME (2D, dirender 3D) ===================== */
 const W = 960, H = 600;
 let running = false, paused = false, over = false;
-let score = 0, wave = 1, lives = 3, combo = 0, maxCombo = 0, kills = 0;
-let bullets = [], enemies = [], drops = [], particles = [];
+let score = 0, wave = 1, lives = 3, fuel = 100, combo = 0, maxCombo = 0, kills = 0;
+let bullets = [], enemies = [], drops = [], particles = [], asteroids = [];
+let fuelWarn = 0, lastHudFuel = -1, endReason = '';
+let asteroidTimer = 4;
 let keys = {
   left: false, right: false, up: false, down: false,
   fire: false, fireTouch: false,
@@ -1517,6 +1540,7 @@ const DROP_INFO = {
   rapid:  { label: 'RAPID FIRE', color: '#38e8ff', icon: '⚡' },
   shield: { label: 'SHIELD AKTIF', color: '#8af7ff', icon: '🛡️' },
   surge:  { label: 'SURGE · BOLA API ×1.5', color: '#ff9f43', icon: '🔥' },
+  fuel:   { label: 'BENSIN +30', color: '#ffd166', icon: '⛽' },
   coin:   { label: '+200 SKOR', color: '#ffd166', icon: '🪙' }
 };
 
@@ -1696,7 +1720,9 @@ function spawnWave() {
 function resetGame() {
   score = 0; wave = 1; combo = 0; maxCombo = 0; kills = 0;
   lives = 3 + (session.shield_active ? 1 : 0);
-  bullets = []; enemies = []; drops = []; particles = [];
+  fuel = 100; fuelWarn = 0; lastHudFuel = -1; endReason = '';
+  asteroidTimer = 4 + Math.random() * 2;
+  bullets = []; enemies = []; drops = []; particles = []; asteroids = [];
   ship.x = W / 2;
   ship.y = H - 60;
   ship.vx = 0;
@@ -1725,7 +1751,17 @@ function updateHUD() {
   $('hudLives').textContent = lives;
   $('hudCombo').textContent = combo;
   $('hudCombo').parentElement.classList.toggle('hot', combo >= 5);
+  updateFuelHUD();
   updateBuffHUD();
+}
+function updateFuelHUD() {
+  const pct = Math.max(0, Math.min(100, Math.round(fuel)));
+  if (pct === lastHudFuel) return;
+  lastHudFuel = pct;
+  const el = $('hudFuel');
+  if (!el) return;
+  el.textContent = pct + '%';
+  el.parentElement.classList.toggle('low', pct <= 25);
 }
 function updateBuffHUD() {
   const parts = [];
@@ -1767,6 +1803,56 @@ function flashImpact() {
   wrap.classList.add('impact');
   clearTimeout(impactTimer);
   impactTimer = setTimeout(() => wrap.classList.remove('impact'), 360);
+}
+/* Retakan kaca kokpit: SVG ringan, dibuat di titik tabrakan lalu memudar. */
+function showCrackedGlass(x, y) {
+  const wrap = $('gameWrap');
+  if (!wrap) return;
+  const old = wrap.querySelector('.crack-fx');
+  if (old) old.remove();
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('class', 'crack-fx');
+  svg.setAttribute('viewBox', '0 0 100 100');
+  svg.setAttribute('preserveAspectRatio', 'none');
+  const ix = Math.max(5, Math.min(95, x / W * 100));
+  const iy = Math.max(5, Math.min(95, y / H * 100));
+  const ring = document.createElementNS(NS, 'circle');
+  ring.setAttribute('cx', ix.toFixed(2));
+  ring.setAttribute('cy', iy.toFixed(2));
+  ring.setAttribute('r', '2.4');
+  svg.appendChild(ring);
+  const cracks = LOW_POWER ? 7 : 12;
+  for (let i = 0; i < cracks; i++) {
+    const angle = (i / cracks) * Math.PI * 2 + Math.random() * .45;
+    const length = 10 + Math.random() * (LOW_POWER ? 22 : 34);
+    const segs = 3 + Math.floor(Math.random() * 3);
+    let px = ix, py = iy;
+    let d = `M ${ix.toFixed(2)} ${iy.toFixed(2)}`;
+    for (let s = 1; s <= segs; s++) {
+      const t = s / segs;
+      const jag = (Math.random() - .5) * 6;
+      px = ix + Math.cos(angle) * length * t + Math.cos(angle + Math.PI / 2) * jag;
+      py = iy + Math.sin(angle) * length * t * .72 + Math.sin(angle + Math.PI / 2) * jag * .55;
+      d += ` L ${px.toFixed(2)} ${py.toFixed(2)}`;
+    }
+    const path = document.createElementNS(NS, 'path');
+    path.setAttribute('d', d);
+    svg.appendChild(path);
+    if (Math.random() < .65) {
+      const t = .35 + Math.random() * .4;
+      const bx = ix + Math.cos(angle) * length * t;
+      const by = iy + Math.sin(angle) * length * t * .72;
+      const bang = angle + (Math.random() - .5) * 1.5;
+      const blen = 3 + Math.random() * 9;
+      const branch = document.createElementNS(NS, 'path');
+      branch.setAttribute('d', `M ${bx.toFixed(2)} ${by.toFixed(2)} L ${(bx + Math.cos(bang) * blen).toFixed(2)} ${(by + Math.sin(bang) * blen * .7).toFixed(2)}`);
+      branch.style.strokeWidth = '.8px';
+      svg.appendChild(branch);
+    }
+  }
+  wrap.appendChild(svg);
+  setTimeout(() => svg.remove(), 1900);
 }
 function pulseHud(id) {
   const el = $(id);
@@ -1841,6 +1927,12 @@ function killEnemy(index) {
   const gained = base + wave * 5 + combo * 10;
   score += gained;
   floatText('+' + gained, e.x, e.y - 12, 'score');
+  const fuelGain = e.type === 'boss' ? 28 : 7;
+  const fuelBefore = fuel;
+  fuel = Math.min(100, fuel + fuelGain);
+  const fuelGot = Math.round(fuel - fuelBefore);
+  if (fuelGot > 0) floatText('⛽ +' + fuelGot, e.x, e.y + 20, 'pickup');
+  if (fuel > 40) fuelWarn = 0;
   if (combo > 0 && combo % 5 === 0) {
     floatText(combo + 'x COMBO!', ship.x, ship.y - 70, 'combo');
     showToast('🔥 ' + combo + 'x COMBO!', '#ff4fa3');
@@ -1852,10 +1944,11 @@ function killEnemy(index) {
   burst(e.x, e.y, '#ffffff', e.type === 'boss' ? 14 : 6);
   if (e.mesh) dynamic.remove(e.mesh);
   sfx(e.type === 'boss' ? 'boss' : 'kill');
-  if (Math.random() < .2) {
+  if (Math.random() < .22) {
     const roll = Math.random();
-    const type = roll < .22 ? 'repair' : roll < .46 ? 'rapid'
-      : roll < .68 ? 'shield' : roll < .84 ? 'surge' : 'coin';
+    const type = roll < .18 ? 'repair' : roll < .36 ? 'rapid'
+      : roll < .54 ? 'shield' : roll < .68 ? 'surge'
+      : roll < .84 ? 'fuel' : 'coin';
     const d = { x: e.x, y: e.y, w: 22, h: 22, type, mesh: null };
     d.mesh = makeDrop(type);
     dynamic.add(d.mesh);
@@ -1864,7 +1957,7 @@ function killEnemy(index) {
   enemies.splice(index, 1);
   updateHUD();
 }
-function hitPlayer() {
+function hitPlayer(source) {
   if (buffs.shield > 0) {
     buffs.shield--;
     shake = 4;
@@ -1883,14 +1976,39 @@ function hitPlayer() {
   floatText('−1 ❤', ship.x, ship.y - 38, 'hurt');
   flashImpact();
   sfx('damage');
+  if (source === 'rock') {
+    showCrackedGlass(ship.x, ship.y);
+    sfx('glass');
+    showToast('☄️ KACA KOKPIT PECAH!', '#ff9f43');
+  }
   updateHUD();
-  if (lives <= 0) finishRun();
+  if (lives <= 0) {
+    endReason = source === 'rock' ? 'rock' : source === 'fuel' ? 'fuel' : 'enemy';
+    finishRun();
+  }
+}
+function outOfFuel() {
+  fuel = 35;
+  showToast('⛽ BENSIN HABIS!', '#ff9f43');
+  floatText('⛽ HABIS', ship.x, ship.y - 60, 'hurt');
+  hitPlayer('fuel');
 }
 function update(dt) {
   const stats = SHIP_MODELS[selectedShip] || SHIP_MODELS.vanguard;
   const speed = stats.speed;
   if (buffs.rapid > 0) buffs.rapid = Math.max(0, buffs.rapid - dt);
   if (buffs.surge > 0) buffs.surge = Math.max(0, buffs.surge - dt);
+  // Bensin terus terkuras; menembak sedikit lebih boros.
+  fuel = Math.max(0, fuel - dt * (1.2 + (keys.fire || keys.fireTouch ? .8 : 0)));
+  if (fuel <= 0) {
+    outOfFuel();
+    if (over) return;
+  } else if (fuel <= 20) {
+    fuelWarn -= dt;
+    if (fuelWarn <= 0) { showToast('⛽ BENSIN MENIPIS!', '#ff9f43'); fuelWarn = 8; }
+  } else if (fuel > 40) {
+    fuelWarn = 0;
+  }
   const prevX = ship.x;
   // Geser jari: pesawat bebas mengikuti posisi jari ke segala arah (X + Y).
   const follow = (current, target) => {
@@ -1951,6 +2069,55 @@ function update(dt) {
     }
   }
 
+  /* Batu luar angkasa: muncul berkala, melayang turun, dan bisa ditembak. */
+  asteroidTimer -= dt;
+  if (asteroidTimer <= 0) {
+    if (asteroids.length < (LOW_POWER ? 2 : 4)) spawnAsteroid();
+    asteroidTimer = Math.max(2.6, (LOW_POWER ? 8.5 : 6.5) - wave * .3);
+  }
+  asteroids.forEach(a => {
+    a.y += a.vy * dt;
+    a.x += a.vx * dt;
+    a.rot += a.spin * dt;
+    if (a.x < a.w / 2 || a.x > W - a.w / 2) a.vx *= -1;
+  });
+  for (let i = asteroids.length - 1; i >= 0; i--) {
+    const a = asteroids[i];
+    if (a.y > H + 90) { dynamic.remove(a.mesh); asteroids.splice(i, 1); continue; }
+    if (rectHit(a, ship)) {
+      dynamic.remove(a.mesh); asteroids.splice(i, 1);
+      burst(a.x, a.y, '#9fb4d8', 26);
+      hitPlayer('rock');
+      if (over) return;
+      continue;
+    }
+    for (let j = bullets.length - 1; j >= 0; j--) {
+      const b = bullets[j];
+      if (b.hit.has(a) || !rectHit(a, b)) continue;
+      b.hit.add(a);
+      a.hp -= b.dmg;
+      burst(b.x, a.y, '#9fb4d8', 5);
+      sfx('hit');
+      if (b.pierce > 0) b.pierce--;
+      else { dynamic.remove(b.mesh); bullets.splice(j, 1); }
+      if (a.hp <= 0) {
+        score += 50;
+        floatText('+50', a.x, a.y - 10, 'score');
+        burst(a.x, a.y, '#9fb4d8', 18);
+        if (Math.random() < .35) {
+          const d = { x: a.x, y: a.y, w: 22, h: 22, type: 'fuel', mesh: null };
+          d.mesh = makeDrop('fuel');
+          dynamic.add(d.mesh);
+          drops.push(d);
+        }
+        dynamic.remove(a.mesh);
+        asteroids.splice(i, 1);
+        updateHUD();
+        break;
+      }
+    }
+  }
+
   drops.forEach(d => { d.y += 110 * dt; });
   for (let i = drops.length - 1; i >= 0; i--) {
     const d = drops[i];
@@ -1960,6 +2127,7 @@ function update(dt) {
       else if (d.type === 'rapid') buffs.rapid = Math.min(12, buffs.rapid + 6);
       else if (d.type === 'shield') buffs.shield = Math.min(2, buffs.shield + 1);
       else if (d.type === 'surge') buffs.surge = Math.min(12, buffs.surge + 6);
+      else if (d.type === 'fuel') { fuel = Math.min(100, fuel + 30); if (fuel > 40) fuelWarn = 0; }
       else score += 200;
       burst(ship.x, ship.y, info.color, 18);
       floatText(info.icon + ' ' + info.label, ship.x, ship.y - 52, 'pickup');
@@ -1987,6 +2155,7 @@ function update(dt) {
     showToast('🌌 SEKTOR ' + String(wave).padStart(2, '0'), '#38e8ff');
     updateHUD();
   }
+  updateFuelHUD();
   updateBuffHUD();
 }
 
@@ -2135,6 +2304,7 @@ const GEO = {
   rapid: new THREE.ConeGeometry(.7, 1.5, 6),
   shield: new THREE.IcosahedronGeometry(.78, 0),
   surge: new THREE.OctahedronGeometry(.85, 0),
+  fuel: new THREE.CylinderGeometry(.55, .55, 1.2, 8),
   scout: new THREE.OctahedronGeometry(1.25, 0),
   raider: new THREE.TetrahedronGeometry(1.6, 0),
   boss: new THREE.IcosahedronGeometry(2.3, 0)
@@ -2146,6 +2316,7 @@ const MAT = {
   rapid: new THREE.MeshStandardMaterial({ color: 0x38e8ff, emissive: 0x158ba8, emissiveIntensity: 1 }),
   shield: new THREE.MeshStandardMaterial({ color: 0x8af7ff, emissive: 0x2c93b5, emissiveIntensity: 1 }),
   surge: new THREE.MeshStandardMaterial({ color: 0xff7a1a, emissive: 0xd14a06, emissiveIntensity: 1 }),
+  fuel: new THREE.MeshStandardMaterial({ color: 0xffd166, emissive: 0xb07b12, emissiveIntensity: .9 }),
   scout: new THREE.MeshStandardMaterial({ color: 0xa66bff, emissive: 0x5b2bb0, emissiveIntensity: .7, flatShading: true, metalness: .5 }),
   raider: new THREE.MeshStandardMaterial({ color: 0xff9f43, emissive: 0xa34a0b, emissiveIntensity: .7, flatShading: true, metalness: .5 }),
   boss: new THREE.MeshStandardMaterial({ color: 0xff4fa3, emissive: 0x9b1258, emissiveIntensity: .9, flatShading: true, metalness: .6 })
@@ -2787,6 +2958,48 @@ function clearDynamic() {
   while (dynamic.children.length) dynamic.remove(dynamic.children[0]);
 }
 
+/* ---- BATU LUAR ANGKASA: rintangan yang bisa menabrak pesawat ---- */
+const ASTEROID_MAT = new THREE.MeshStandardMaterial({
+  color: 0x8a705f, roughness: 1, metalness: .15, flatShading: true,
+  emissive: 0x4a1608, emissiveIntensity: .85
+});
+const asteroidGeoCache = {};
+function makeAsteroidMesh(size) {
+  const r = Math.max(.5, size * .022);
+  const key = r.toFixed(2);
+  let geo = asteroidGeoCache[key];
+  if (!geo) { geo = new THREE.IcosahedronGeometry(r, 0); asteroidGeoCache[key] = geo; }
+  const g = new THREE.Group();
+  g.add(new THREE.Mesh(geo, ASTEROID_MAT));
+  if (!LOW_POWER) {
+    const halo = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: getShipGlowTexture(), color: 0xff7a1a, transparent: true, opacity: .3,
+      blending: THREE.AdditiveBlending, depthWrite: false
+    }));
+    halo.scale.set(size * .075, size * .075, 1);
+    g.add(halo);
+  }
+  return g;
+}
+function spawnAsteroid() {
+  const size = 34 + Math.random() * 32;
+  const a = {
+    x: 60 + Math.random() * (W - 120), y: -70,
+    w: size * .9, h: size * .88,
+    hp: 1 + Math.floor(size / 30), maxHp: 0,
+    vx: (Math.random() - .5) * 46,
+    vy: Math.min(220, 105 + wave * 7 + Math.random() * 55),
+    rot: Math.random() * Math.PI * 2,
+    spin: (Math.random() - .5) * 1.6,
+    mesh: null
+  };
+  a.maxHp = a.hp;
+  a.mesh = makeAsteroidMesh(size);
+  dynamic.add(a.mesh);
+  asteroids.push(a);
+  if (Math.random() < .4) showToast('☄️ BATU LUAR ANGKASA!', '#ff9f43');
+}
+
 const PMAX = LOW_POWER ? 160 : 560;
 const pPos = new Float32Array(PMAX * 3);
 const pCol = new Float32Array(PMAX * 3);
@@ -2949,6 +3162,11 @@ function syncMeshes(ts) {
     d.mesh.rotation.y += .05;
     d.mesh.rotation.x += .03;
   });
+  asteroids.forEach(a => {
+    if (!a.mesh) return;
+    a.mesh.position.set(toWorldX(a.x), .6, toWorldZ(a.y));
+    a.mesh.rotation.set(a.rot * .8, a.rot, a.rot * .55);
+  });
 
   particles.forEach((p, i) => {
     const k = i * 3;
@@ -3014,6 +3232,12 @@ function drawMinimap() {
     const y = 190 - (e.y / H) * 160;
     m.fillStyle = (ENEMY_INFO[e.type] || ENEMY_INFO.scout).color;
     m.beginPath(); m.arc(x, y, e.type === 'boss' ? 7 : 4, 0, Math.PI * 2); m.fill();
+  });
+  asteroids.forEach(a => {
+    const x = 168 + (a.x - W / 2) / (W / 2) * 132;
+    const y = 190 - (a.y / H) * 160;
+    m.fillStyle = '#ff9f43';
+    m.beginPath(); m.arc(x, y, 5, 0, Math.PI * 2); m.fill();
   });
   m.fillStyle = '#38e8ff';
   if (!LOW_POWER) { m.shadowColor = '#38e8ff'; m.shadowBlur = 12; }
@@ -3090,7 +3314,9 @@ function showResult(res) {
   $('resultScore').textContent = res.score.toLocaleString();
   $('resultText').innerHTML =
     `Sektor <b>${wave}</b> · Kill <b>${kills}</b> · Combo maks <b>${maxCombo}</b><br>` +
-    (res.valid ? `Peringkat #${res.rank} · +${res.coins_earned} koin` : res.reason);
+    (res.valid ? `Peringkat #${res.rank} · +${res.coins_earned} koin` : res.reason) +
+    (endReason === 'fuel' ? '<br><span style="color:#ffd166">⛽ Bensin habis — kalahkan musuh untuk isi ulang.</span>'
+      : endReason === 'rock' ? '<br><span style="color:#ff9f43">☄️ Ditabrak batu luar angkasa.</span>' : '');
   $('overlay').classList.remove('hidden');
 }
 $('btnAgain').addEventListener('click', async () => {
