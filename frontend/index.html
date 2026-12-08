@@ -258,6 +258,17 @@
   }
   .hud .box.low { color: #ff9a9a; border-color: #6e2330; box-shadow: 0 0 18px rgba(255,70,90,.22); }
   .hud .box.low b { color: #ff6b6b; }
+  .fuel-box { min-width: 96px; }
+  .fuel-track {
+    display: block; height: 5px; margin-top: 4px; border-radius: 3px;
+    background: rgba(255,255,255,.14); overflow: hidden;
+  }
+  .fuel-track i {
+    display: block; height: 100%; width: 100%; border-radius: 3px;
+    background: linear-gradient(90deg, #ffd166, #4ade80);
+    transition: width .18s linear, background .3s;
+  }
+  .fuel-box.low .fuel-track i { background: linear-gradient(90deg, #ff4d5e, #ff9f43); }
   /* Pop skor / damage ala arcade, Number di-render DOM supaya ringan. */
   .fx-float {
     position: absolute; z-index: 4; pointer-events: none; white-space: nowrap;
@@ -570,7 +581,7 @@
       <div class="box">Skor <b id="hudScore">0</b></div>
       <div class="box">Sektor <b id="hudWave">1</b></div>
       <div class="box">Nyawa <b id="hudLives">3</b></div>
-      <div class="box">Bensin <b id="hudFuel">100%</b></div>
+      <div class="box fuel-box">Bensin <b id="hudFuel">100%</b><span class="fuel-track"><i id="hudFuelBar"></i></span></div>
       <div class="box">Combo <b id="hudCombo">0</b></div>
       <div class="box">Senjata <b id="hudWeapon">PULSE</b></div>
       <div class="box">Seed <b id="hudSeed">-</b></div>
@@ -589,7 +600,7 @@
       <button class="secondary small icon-btn" id="btnSound">🔊 Suara</button>
       <button class="secondary small" id="btnFullscreen">⛶ Layar Penuh</button>
     </div>
-    <p class="hint">HP: tempel &amp; geser jari ke mana saja di layar — pesawat bebas mengikuti (atas/bawah/kiri/kanan) dan <b>tembak otomatis</b> selama jari menempel. Lepas jari = berhenti. Tanpa tombol.<br>Keyboard (desktop): A/D/←/→ + W/S/↑/↓ = gerak &nbsp;|&nbsp; SPACE = tembak &nbsp;|&nbsp; P = pause &nbsp;|&nbsp; M = suara<br>Bensin ⛽ terkuras selama terbang — kalahkan musuh atau ambil tabung ⛽ untuk isi ulang. Hindari ☄️ batu: kalau kena, kaca kokpit pecah dan nyawa berkurang. ⚡ Rapid · 🛡️ Shield · 🔥 Surge · 💚 Repair juga bisa jatuh.</p>
+    <p class="hint">HP: tempel &amp; geser jari ke mana saja di layar — pesawat bebas mengikuti (atas/bawah/kiri/kanan) dan <b>tembak otomatis</b> selama jari menempel. Lepas jari = berhenti. Tanpa tombol.<br>Keyboard (desktop): A/D/←/→ + W/S/↑/↓ = gerak &nbsp;|&nbsp; SPACE = tembak &nbsp;|&nbsp; P = pause &nbsp;|&nbsp; M = suara<br>Bensin ⛽ terbatas (maks 100%) dan terus terkuras — bunuh kecoa/alien (+10, boss +30) atau ambil tabung ⛽ untuk menambah. Semua ☄️ meteor bergerak dan bisa menabrak: kena = kaca kokpit pecah + nyawa −1. ⚡ Rapid · 🛡️ Shield · 🔥 Surge · 💚 Repair juga bisa jatuh.</p>
   </section>
 
   <section class="panel hidden shop-panel" id="shopPanel">
@@ -1721,7 +1732,7 @@ function resetGame() {
   score = 0; wave = 1; combo = 0; maxCombo = 0; kills = 0;
   lives = 3 + (session.shield_active ? 1 : 0);
   fuel = 100; fuelWarn = 0; lastHudFuel = -1; endReason = '';
-  asteroidTimer = 4 + Math.random() * 2;
+  asteroidTimer = 1.4;
   bullets = []; enemies = []; drops = []; particles = []; asteroids = [];
   ship.x = W / 2;
   ship.y = H - 60;
@@ -1737,6 +1748,7 @@ function resetGame() {
   startedAt = performance.now();
   clearDynamic();
   spawnWave();
+  spawnAsteroid(true);
   initAudio();
   startAmbient();
   sfx('wave');
@@ -1762,6 +1774,8 @@ function updateFuelHUD() {
   if (!el) return;
   el.textContent = pct + '%';
   el.parentElement.classList.toggle('low', pct <= 25);
+  const bar = $('hudFuelBar');
+  if (bar) bar.style.width = pct + '%';
 }
 function updateBuffHUD() {
   const parts = [];
@@ -1927,12 +1941,19 @@ function killEnemy(index) {
   const gained = base + wave * 5 + combo * 10;
   score += gained;
   floatText('+' + gained, e.x, e.y - 12, 'score');
-  const fuelGain = e.type === 'boss' ? 28 : 7;
+  const fuelGain = e.type === 'boss' ? 30 : 10;
   const fuelBefore = fuel;
   fuel = Math.min(100, fuel + fuelGain);
   const fuelGot = Math.round(fuel - fuelBefore);
-  if (fuelGot > 0) floatText('⛽ +' + fuelGot, e.x, e.y + 20, 'pickup');
+  if (fuelGot > 0) { floatText('⛽ +' + fuelGot, e.x, e.y + 20, 'pickup'); pulseHud('hudFuel'); }
   if (fuel > 40) fuelWarn = 0;
+  // Hadiah bensin dari kecoa/alien: kadang menjatuhkan tabung ⛽, boss selalu.
+  if (e.type === 'boss' || Math.random() < .25) {
+    const fd = { x: e.x + 16, y: e.y, w: 22, h: 22, type: 'fuel', mesh: null };
+    fd.mesh = makeDrop('fuel');
+    dynamic.add(fd.mesh);
+    drops.push(fd);
+  }
   if (combo > 0 && combo % 5 === 0) {
     floatText(combo + 'x COMBO!', ship.x, ship.y - 70, 'combo');
     showToast('🔥 ' + combo + 'x COMBO!', '#ff4fa3');
@@ -1988,8 +2009,8 @@ function hitPlayer(source) {
   }
 }
 function outOfFuel() {
-  fuel = 35;
-  showToast('⛽ BENSIN HABIS!', '#ff9f43');
+  fuel = 20;
+  showToast('⛽ BENSIN HABIS! −1 ❤', '#ff9f43');
   floatText('⛽ HABIS', ship.x, ship.y - 60, 'hurt');
   hitPlayer('fuel');
 }
@@ -1998,8 +2019,8 @@ function update(dt) {
   const speed = stats.speed;
   if (buffs.rapid > 0) buffs.rapid = Math.max(0, buffs.rapid - dt);
   if (buffs.surge > 0) buffs.surge = Math.max(0, buffs.surge - dt);
-  // Bensin terus terkuras; menembak sedikit lebih boros.
-  fuel = Math.max(0, fuel - dt * (1.2 + (keys.fire || keys.fireTouch ? .8 : 0)));
+  // Bensin sengaja terbatas: terkuras tiap detik, lebih boros saat menembak.
+  fuel = Math.max(0, fuel - dt * (2.0 + (keys.fire || keys.fireTouch ? 1.2 : 0)));
   if (fuel <= 0) {
     outOfFuel();
     if (over) return;
@@ -2069,11 +2090,11 @@ function update(dt) {
     }
   }
 
-  /* Batu luar angkasa: muncul berkala, melayang turun, dan bisa ditembak. */
+  /* Batu meteor: semua sama, bergerak turun, dan bisa menabrak pesawat. */
   asteroidTimer -= dt;
   if (asteroidTimer <= 0) {
-    if (asteroids.length < (LOW_POWER ? 2 : 4)) spawnAsteroid();
-    asteroidTimer = Math.max(2.6, (LOW_POWER ? 8.5 : 6.5) - wave * .3);
+    if (asteroids.length < (LOW_POWER ? 3 : 6)) spawnAsteroid();
+    asteroidTimer = Math.max(1.6, (LOW_POWER ? 4.5 : 3.4) - wave * .12);
   }
   asteroids.forEach(a => {
     a.y += a.vy * dt;
@@ -2127,7 +2148,7 @@ function update(dt) {
       else if (d.type === 'rapid') buffs.rapid = Math.min(12, buffs.rapid + 6);
       else if (d.type === 'shield') buffs.shield = Math.min(2, buffs.shield + 1);
       else if (d.type === 'surge') buffs.surge = Math.min(12, buffs.surge + 6);
-      else if (d.type === 'fuel') { fuel = Math.min(100, fuel + 30); if (fuel > 40) fuelWarn = 0; }
+      else if (d.type === 'fuel') { fuel = Math.min(100, fuel + 30); if (fuel > 40) fuelWarn = 0; pulseHud('hudFuel'); }
       else score += 200;
       burst(ship.x, ship.y, info.color, 18);
       floatText(info.icon + ' ' + info.label, ship.x, ship.y - 52, 'pickup');
@@ -2252,36 +2273,7 @@ const starField = new THREE.Points(starGeo, new THREE.PointsMaterial({
 }));
 scene.add(starField);
 
-/* Batu-batu luar angkasa yang benar-benar lewat melintasi layar */
-const rocks = new THREE.Group();
-for (let i = 0; i < (LOW_POWER ? 16 : 44); i++) {
-  const r = new THREE.Mesh(
-    new THREE.IcosahedronGeometry(.5 + Math.random() * 2.1, 0),
-    new THREE.MeshStandardMaterial({ color: 0x3a4a66, roughness: 1, flatShading: true })
-  );
-  r.position.set((Math.random() - .5) * 95, (Math.random() - .3) * 30, -105 + Math.random() * 130);
-  r.rotation.set(Math.random() * 3, Math.random() * 3, Math.random() * 3);
-  r.userData.spin = (Math.random() - .5) * .5;
-  r.userData.speed = 14 + Math.random() * 34;
-  r.userData.drift = (Math.random() - .5) * 6;
-  rocks.add(r);
-}
-for (let i = 0; i < (LOW_POWER ? 4 : 12); i++) {
-  const c = new THREE.Mesh(
-    new THREE.OctahedronGeometry(.35 + Math.random() * .7, 0),
-    new THREE.MeshStandardMaterial({
-      color: i % 2 ? 0x38e8ff : 0xff4fa3,
-      emissive: i % 2 ? 0x1a8fb0 : 0xa02159, emissiveIntensity: .9,
-      roughness: .3, flatShading: true
-    })
-  );
-  c.position.set((Math.random() - .5) * 85, (Math.random() - .2) * 26, -95 + Math.random() * 110);
-  c.userData.spin = (Math.random() - .5) * 1.2;
-  c.userData.speed = 18 + Math.random() * 40;
-  c.userData.drift = (Math.random() - .5) * 8;
-  rocks.add(c);
-}
-scene.add(rocks);
+/* Semua batu di layar adalah meteor yang sama: dibuat lewat spawnAsteroid(). */
 
 /* Debu kosmik yang melayang naik */
 const dustCount = LOW_POWER ? 70 : 240;
@@ -2958,19 +2950,17 @@ function clearDynamic() {
   while (dynamic.children.length) dynamic.remove(dynamic.children[0]);
 }
 
-/* ---- BATU LUAR ANGKASA: rintangan yang bisa menabrak pesawat ---- */
+/* ---- BATU LUAR ANGKASA: semua batu memakai bentuk yang sama, bergerak, dan berbahaya ---- */
 const ASTEROID_MAT = new THREE.MeshStandardMaterial({
   color: 0x8a705f, roughness: 1, metalness: .15, flatShading: true,
   emissive: 0x4a1608, emissiveIntensity: .85
 });
-const asteroidGeoCache = {};
+const ASTEROID_GEO = new THREE.IcosahedronGeometry(1, 0);
 function makeAsteroidMesh(size) {
-  const r = Math.max(.5, size * .022);
-  const key = r.toFixed(2);
-  let geo = asteroidGeoCache[key];
-  if (!geo) { geo = new THREE.IcosahedronGeometry(r, 0); asteroidGeoCache[key] = geo; }
   const g = new THREE.Group();
-  g.add(new THREE.Mesh(geo, ASTEROID_MAT));
+  const core = new THREE.Mesh(ASTEROID_GEO, ASTEROID_MAT);
+  core.scale.setScalar(Math.max(.55, size * .022));
+  g.add(core);
   if (!LOW_POWER) {
     const halo = new THREE.Sprite(new THREE.SpriteMaterial({
       map: getShipGlowTexture(), color: 0xff7a1a, transparent: true, opacity: .3,
@@ -2981,14 +2971,14 @@ function makeAsteroidMesh(size) {
   }
   return g;
 }
-function spawnAsteroid() {
-  const size = 34 + Math.random() * 32;
+function spawnAsteroid(quiet) {
+  const size = 32 + Math.random() * 36;
   const a = {
     x: 60 + Math.random() * (W - 120), y: -70,
     w: size * .9, h: size * .88,
     hp: 1 + Math.floor(size / 30), maxHp: 0,
-    vx: (Math.random() - .5) * 46,
-    vy: Math.min(220, 105 + wave * 7 + Math.random() * 55),
+    vx: (Math.random() - .5) * 55,
+    vy: Math.min(250, 120 + wave * 8 + Math.random() * 50),
     rot: Math.random() * Math.PI * 2,
     spin: (Math.random() - .5) * 1.6,
     mesh: null
@@ -2997,7 +2987,7 @@ function spawnAsteroid() {
   a.mesh = makeAsteroidMesh(size);
   dynamic.add(a.mesh);
   asteroids.push(a);
-  if (Math.random() < .4) showToast('☄️ BATU LUAR ANGKASA!', '#ff9f43');
+  if (!quiet && Math.random() < .35) showToast('☄️ BATU METEOR!', '#ff9f43');
 }
 
 const PMAX = LOW_POWER ? 160 : 560;
@@ -3188,16 +3178,6 @@ function syncMeshes(ts) {
   }
   starGeo.attributes.position.needsUpdate = true;
   starField.material.opacity = .78 + Math.sin(ts * .001) * .14;
-  rocks.children.forEach((r, i) => {
-    r.rotation.y += r.userData.spin * .016;
-    r.rotation.x += r.userData.spin * .01;
-    r.position.z += r.userData.speed * .016;
-    r.position.x += r.userData.drift * .016;
-    if (r.position.z > 34) {
-      r.position.z = -110 - Math.random() * 40;
-      r.position.x = (Math.random() - .5) * 95;
-    }
-  });
   for (let i = 0; i < dustCount; i++) {
     dustPos[i * 3 + 1] += .035;
     if (dustPos[i * 3 + 1] > 26) dustPos[i * 3 + 1] = -10;
