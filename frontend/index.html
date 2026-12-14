@@ -1,13 +1,13 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="id">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Space Fighter - Orbit Defense 3D</title>
+<title>SPICE FIGHTER â€“ 3D SPACE WAR</title>
 <meta name="theme-color" content="#38e8ff">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Space Fighter">
+<meta name="apple-mobile-web-app-title" content="SPICE FIGHTER">
 <link rel="manifest" href="./manifest.json">
 <link rel="apple-touch-icon" href="./icons/icon-192.png">
 <script src="vendor/three.min.js"></script>
@@ -394,6 +394,35 @@
     .hud .box#hudBuff { grid-column: span 3; text-align: center; }
   }
 
+  /* ===== MAIN MENU / HANGAR 3D (SPICE FIGHTER) ===== */
+  .menu-shell { padding: 0; overflow: hidden; background: linear-gradient(180deg, rgba(8,16,42,.96), rgba(4,8,24,.98)); }
+  .menu-layout { display:grid; grid-template-columns: minmax(0,1.5fr) minmax(290px,.9fr); min-height: 560px; }
+  .menu-stage { position:relative; min-height: 560px; background: radial-gradient(circle at 50% 40%, #162a66 0%, #050a1d 45%, #02040f 100%); }
+  #menuScene { width:100%; height:100%; display:block; min-height:560px; touch-action:none; cursor:grab; }
+  #menuScene:active { cursor:grabbing; }
+  .menu-overlay-title { position:absolute; left:22px; top:18px; pointer-events:none; }
+  .menu-title { margin:4px 0 2px; font-size: clamp(28px,5vw,52px); letter-spacing:4px; color:#fff; text-shadow:0 0 28px rgba(56,232,255,.35); }
+  .menu-sub { margin:0; color:#b9d2ff; font-size:13px; }
+  .menu-stage-hint { position:absolute; left:18px; bottom:14px; font-size:11px; color:#8fa8d4; background:rgba(4,10,28,.55); border:1px solid rgba(56,232,255,.2); padding:6px 10px; border-radius:999px; pointer-events:none; }
+  .menu-side { padding:18px; border-left:1px solid var(--line); background: linear-gradient(180deg, rgba(10,18,48,.98), rgba(6,10,28,.98)); display:flex; }
+  .menu-card { width:100%; display:flex; flex-direction:column; gap:10px; }
+  .menu-actions { display:flex; flex-direction:column; gap:10px; margin-top:6px; }
+  .menu-stats { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:8px; }
+  .hangar-top { display:flex; justify-content:space-between; gap:10px; align-items:flex-start; }
+  .hangar-top b { font-size:20px; color:#fff; letter-spacing:1px; }
+  .hangar-class { color:var(--cyan); font-size:12px; margin-top:3px; }
+  .hangar-meta { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin:4px 0; }
+  .hangar-actions { display:flex; gap:8px; flex-wrap:wrap; }
+  .hangar-actions button { flex:1; min-width:88px; }
+  .badge.owned { color: var(--green); border-color: #1e6b45; }
+  .badge.locked { color: var(--gold); border-color: #6b5623; }
+  @media (max-width: 860px) {
+    .menu-layout { grid-template-columns: 1fr; min-height: auto; }
+    .menu-stage { min-height: 52svh; }
+    #menuScene { min-height: 52svh; }
+    .menu-side { border-left:0; border-top:1px solid var(--line); }
+  }
+
   /* ===== LOBBY & SHOP: HANGAR PREMIUM ===== */
   .lobby-panel, .shop-panel { padding: 0; overflow: hidden; }
   .lobby-hero, .shop-hero {
@@ -479,33 +508,99 @@
 <body>
 <div class="app">
   <header>
-    <div class="logo">🚀🛸</div>
-    <h1>SPACE FIGHTER</h1>
-    <p class="tagline">ORBIT DEFENSE 3D · seed harian · radar sektor · leaderboard online</p>
+    <div class="logo">🚀🪐</div>
+    <h1>SPICE FIGHTER</h1>
+    <p class="tagline">3D SPACE WAR • Orbit Defense • Hangar 3D • Leaderboard online</p>
   </header>
 
   <div class="topbar">
     <div class="pill" id="conn">Mengecek server...</div>
     <div class="pill player" id="playerInfo" title="Akun & password">Belum login</div>
+    <button class="secondary small" id="btnMainMenu">Menu</button>
     <button class="secondary small" id="btnLobby">Hangar</button>
     <button class="secondary small" id="btnShop">Shop</button>
     <button class="secondary small" id="btnBoard">Leaderboard</button>
-    <button class="secondary small hidden" id="btnAdmin">🛡️ Admin</button>
+    <button class="secondary small hidden" id="btnAdmin">ðŸ›¡ï¸ Admin</button>
   </div>
 
-  <section class="panel auth-shell" id="authPanel">
+  <section class="panel menu-shell" id="menuPanel">
+    <div class="menu-layout">
+      <div class="menu-stage">
+        <canvas id="menuScene"></canvas>
+        <div class="menu-overlay-title">
+          <div class="hero-kicker">3D SPACE WAR</div>
+          <h2 class="menu-title">SPICE FIGHTER</h2>
+          <p class="menu-sub">Pilih pesawatmu. Lindungi orbit.</p>
+        </div>
+        <div class="menu-stage-hint" id="menuHint">Geser untuk putar • scroll/pinch untuk zoom</div>
+      </div>
+      <div class="menu-side">
+        <div class="menu-card" id="menuHome">
+          <div class="hero-kicker">MAIN MENU</div>
+          <div class="menu-actions">
+            <button id="btnMenuPlay" class="launch-btn" style="width:100%;min-width:0">PLAY <span>›</span></button>
+            <button id="btnMenuHangar" class="secondary" style="width:100%">HANGAR / SELECT SHIP</button>
+            <button id="btnMenuSettings" class="secondary" style="width:100%">SETTINGS</button>
+            <button id="btnMenuCredits" class="secondary" style="width:100%">CREDITS</button>
+            <button id="btnMenuExit" class="secondary" style="width:100%">EXIT</button>
+          </div>
+          <div class="menu-stats">
+            <div class="brief-card"><span>PILOT</span><b id="menuPilot">Guest</b><small id="menuPilotSub">Login untuk simpan cloud</small></div>
+            <div class="brief-card"><span>CREDITS</span><b id="menuCreditsVal">0</b><small>Uang hangar (lokal)</small></div>
+          </div>
+          <div class="msg" id="menuMsg"></div>
+        </div>
+
+        <div class="menu-card hidden" id="menuHangar">
+          <div class="hero-kicker">HANGAR 3D</div>
+          <div class="hangar-top">
+            <div><b id="hangarName">SF-01 FALCON</b><div class="hangar-class" id="hangarClass">Fighter</div></div>
+            <div class="coin-pill">CR <b id="hangarCredits">0</b></div>
+          </div>
+          <div class="statline"><span>SPEED</span><div class="statbar"><i id="statSpeed" style="width:50%"></i></div><em id="statSpeedV">50</em></div>
+          <div class="statline"><span>ARMOR</span><div class="statbar"><i id="statArmor" style="width:50%"></i></div><em id="statArmorV">50</em></div>
+          <div class="statline"><span>DAMAGE</span><div class="statbar"><i id="statDamage" style="width:50%"></i></div><em id="statDamageV">50</em></div>
+          <div class="statline"><span>FIRE RATE</span><div class="statbar"><i id="statFire" style="width:50%"></i></div><em id="statFireV">50</em></div>
+          <div class="statline"><span>SPECIAL</span><div></div><em id="statSpecial">-</em></div>
+          <div class="hangar-meta"><span class="badge" id="hangarStatus">OWNED</span><span class="tag" id="hangarPrice">Harga: 0</span><span class="tag" id="hangarIndex">1 / 8</span></div>
+          <div class="hangar-actions"><button id="btnPrevShip" class="secondary small">PREV</button><button id="btnNextShip" class="secondary small">NEXT</button><button id="btnRotateShip" class="secondary small">ROTATE</button><button id="btnZoomShip" class="secondary small">ZOOM</button></div>
+          <div class="hangar-actions"><button id="btnSelectShip" class="small">SELECT</button><button id="btnBuyShip" class="small">BUY / UPGRADE</button><button id="btnHangarBack" class="secondary small">BACK</button></div>
+          <div class="msg" id="hangarMsg"></div>
+        </div>
+
+        <div class="menu-card hidden" id="menuSettings">
+          <div class="hero-kicker">SETTINGS</div>
+          <p class="tagline" style="margin:6px 0 12px">Pengaturan ringan (aman untuk HP).</p>
+          <div class="menu-actions">
+            <button id="btnMenuSound" class="secondary" style="width:100%">Suara: ON</button>
+            <button id="btnMenuQuality" class="secondary" style="width:100%">Kualitas: AUTO</button>
+            <button id="btnSettingsBack" class="secondary" style="width:100%">BACK</button>
+          </div>
+        </div>
+
+        <div class="menu-card hidden" id="menuCreditsBox">
+          <div class="hero-kicker">CREDITS</div>
+          <p class="tagline" style="margin:8px 0 6px"><b>SPICE FIGHTER – 3D SPACE WAR</b></p>
+          <p class="tagline" style="margin:0 0 10px">Model hangar dibuat prosedural (ringan) agar aman di HP. Siap diganti ke GLB/GLTF bila aset tersedia.</p>
+          <button id="btnCreditsBack" class="secondary" style="width:100%">BACK</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel auth-shell hidden" id="authPanel">
     <div class="auth-hero">
       <div class="orbit-logo">
         <div class="orbit-ring r1"></div><div class="orbit-ring r2"></div>
-        <div class="orbit-core">🚀</div>
+        <div class="orbit-core">ðŸš€</div>
       </div>
       <h2>PERTAHANKAN ORBIT</h2>
       <p>Kumbang alien dari kedalaman luar angkasa sedang mendekat. Pilih pesawatmu, kunci senjata, dan pertahankan posisi teratas leaderboard.</p>
       <ul class="hero-feats">
-        <li>🌌 Arena orbit 3D + radar sektor</li>
-        <li>🐜 Scarab, Semut, Tawon, Mantis & Rhino</li>
-        <li>🎯 10 pesawat warna-warni & 5 senjata</li>
-        <li>🏆 Seed harian · progres & skor tersimpan</li>
+        <li>ðŸŒŒ Arena orbit 3D + radar sektor</li>
+        <li>ðŸœ Scarab, Semut, Tawon, Mantis & Rhino</li>
+        <li>ðŸŽ¯ 10 pesawat warna-warni & 5 senjata</li>
+        <li>ðŸ† Seed harian Â· progres & skor tersimpan</li>
       </ul>
       <div class="hero-foot">DITENAGAI OPENCODE AI AGENT</div>
     </div>
@@ -526,14 +621,14 @@
       </div>
       <label>Password</label>
       <input id="regPass" type="password" placeholder="minimal 4 karakter" autocomplete="current-password">
-      <div class="row"><button id="btnAuth">🚀 Masuk Sekarang</button></div>
+      <div class="row"><button id="btnAuth">ðŸš€ Masuk Sekarang</button></div>
       <div class="row" style="margin-top:6px;justify-content:center">
-        <button type="button" class="link-btn hidden" id="btnForgot">🔑 Lupa password?</button>
+        <button type="button" class="link-btn hidden" id="btnForgot">ðŸ”‘ Lupa password?</button>
       </div>
       <div class="msg" id="authMsg"></div>
-      <p class="tagline" style="font-size:11px;margin-top:8px">✓ Auto-login aktif setelah pertama kali masuk — cukup buka kembali link game-nya.</p>
+      <p class="tagline" style="font-size:11px;margin-top:8px">âœ“ Auto-login aktif setelah pertama kali masuk â€” cukup buka kembali link game-nya.</p>
       <div class="auth-divider">atau</div>
-      <button class="secondary hidden" id="btnAdminOpen" style="width:100%">🛡️ Masuk sebagai Admin</button>
+      <button class="secondary hidden" id="btnAdminOpen" style="width:100%">ðŸ›¡ï¸ Masuk sebagai Admin</button>
       <details class="adv">
         <summary>Pengaturan API backend</summary>
         <input id="apiUrl" placeholder="http://localhost:8000">
@@ -543,35 +638,35 @@
 
   <section class="panel hidden lobby-panel" id="lobbyPanel">
     <div class="lobby-hero">
-      <div class="hero-kicker">MISSION CONTROL · SEKTOR AKTIF</div>
-      <h2 class="hero-title">🛠️ HANGAR · PERSIAPAN SESI</h2>
+      <div class="hero-kicker">MISSION CONTROL Â· SEKTOR AKTIF</div>
+      <h2 class="hero-title">ðŸ› ï¸ HANGAR Â· PERSIAPAN SESI</h2>
       <p class="hero-sub">Pilih pesawat, kunci senjata, lalu luncurkan serangan. Semua pilot memakai seed harian yang sama.</p>
       <div class="hero-stats">
-        <span class="call-pill">🛸 Pilot: <b id="heroPlayer">Pilot</b></span>
-        <span class="coin-pill">🪙 <b id="heroCoins">0 koin</b></span>
-        <span class="seed-pill">📅 <b id="heroSeed">Seed harian aktif</b></span>
+        <span class="call-pill">ðŸ›¸ Pilot: <b id="heroPlayer">Pilot</b></span>
+        <span class="coin-pill">ðŸª™ <b id="heroCoins">0 koin</b></span>
+        <span class="seed-pill">ðŸ“… <b id="heroSeed">Seed harian aktif</b></span>
       </div>
       <div class="quick-nav">
-        <button type="button" data-go="lobbyPanel" class="active">🛠️ Hangar</button>
-        <button type="button" data-go="shopPanel">🛒 Shop</button>
-        <button type="button" data-go="boardPanel">🏆 Leaderboard</button>
+        <button type="button" data-go="lobbyPanel" class="active">ðŸ› ï¸ Hangar</button>
+        <button type="button" data-go="shopPanel">ðŸ›’ Shop</button>
+        <button type="button" data-go="boardPanel">ðŸ† Leaderboard</button>
       </div>
     </div>
     <div class="loadout-summary" id="loadoutSummary"></div>
     <div class="brief-grid">
       <div class="brief-card"><span>KONTROL HP</span><b>Tempel + geser</b><small>Tembak otomatis selama jari menempel</small></div>
-      <div class="brief-card"><span>PERSENJATAAN</span><b>5 bola api</b><small>Pulse · Twin · Ion · Scatter · Plasma</small></div>
-      <div class="brief-card"><span>KONTAK</span><b>6 serangga</b><small>Scarab · Semut · Tawon · Mantis · Stag · Rhino</small></div>
+      <div class="brief-card"><span>PERSENJATAAN</span><b>5 bola api</b><small>Pulse Â· Twin Â· Ion Â· Scatter Â· Plasma</small></div>
+      <div class="brief-card"><span>KONTAK</span><b>6 serangga</b><small>Scarab Â· Semut Â· Tawon Â· Mantis Â· Stag Â· Rhino</small></div>
     </div>
-    <div class="section-head"><span>1</span><div><b>MODEL PESAWAT</b><small>10 pilihan · warna & ukuran berbeda</small></div></div>
+    <div class="section-head"><span>1</span><div><b>MODEL PESAWAT</b><small>10 pilihan Â· warna & ukuran berbeda</small></div></div>
     <div class="loadout" id="shipBox"></div>
     <div class="section-head"><span>2</span><div><b>SENJATA</b><small>Kombinasikan dengan pesawat favoritmu</small></div></div>
     <div class="loadout" id="weaponBox"></div>
     <div class="section-head"><span>3</span><div><b>ITEM PENDUKUNG</b><small>Beli di Shop, lalu centang untuk dipakai</small></div></div>
     <div class="equip" id="equipBox"></div>
     <div class="launch-wrap">
-      <button id="btnStart" class="launch-btn">🚀 MULAI SERANGAN <span>›</span></button>
-      <small>Geser jari untuk terbang · lepas jari untuk berhenti</small>
+      <button id="btnStart" class="launch-btn">ðŸš€ MULAI SERANGAN <span>â€º</span></button>
+      <small>Geser jari untuk terbang Â· lepas jari untuk berhenti</small>
     </div>
     <div class="msg" id="lobbyMsg"></div>
   </section>
@@ -586,7 +681,7 @@
       <div class="box">Senjata <b id="hudWeapon">PULSE</b></div>
       <div class="box">Seed <b id="hudSeed">-</b></div>
       <div class="box" id="hudStatus">LIVE</div>
-      <div class="box" id="hudBuff">—</div>
+      <div class="box" id="hudBuff">â€”</div>
     </div>
     <div id="playArea">
       <div class="game-wrap" id="gameWrap">
@@ -597,27 +692,27 @@
       </div>
     </div>
     <div class="game-actions">
-      <button class="secondary small icon-btn" id="btnSound">🔊 Suara</button>
-      <button class="secondary small" id="btnFullscreen">⛶ Layar Penuh</button>
+      <button class="secondary small icon-btn" id="btnSound">ðŸ”Š Suara</button>
+      <button class="secondary small" id="btnFullscreen">â›¶ Layar Penuh</button>
     </div>
-    <p class="hint">HP: tempel &amp; geser jari ke mana saja di layar — pesawat bebas mengikuti (atas/bawah/kiri/kanan) dan <b>tembak otomatis</b> selama jari menempel. Lepas jari = berhenti. Tanpa tombol.<br>Keyboard (desktop): A/D/←/→ + W/S/↑/↓ = gerak &nbsp;|&nbsp; SPACE = tembak &nbsp;|&nbsp; P = pause &nbsp;|&nbsp; M = suara<br>Bensin ⛽ terbatas (maks 100%) dan terus terkuras — bunuh kecoa/alien (+10, boss +30) atau ambil tabung ⛽ untuk menambah. Semua ☄️ meteor bergerak dan bisa menabrak: kena = kaca kokpit pecah + nyawa −1. ⚡ Rapid · 🛡️ Shield · 🔥 Surge · 💚 Repair juga bisa jatuh.</p>
+    <p class="hint">HP: tempel &amp; geser jari ke mana saja di layar â€” pesawat bebas mengikuti (atas/bawah/kiri/kanan) dan <b>tembak otomatis</b> selama jari menempel. Lepas jari = berhenti. Tanpa tombol.<br>Keyboard (desktop): A/D/â†/â†’ + W/S/â†‘/â†“ = gerak &nbsp;|&nbsp; SPACE = tembak &nbsp;|&nbsp; P = pause &nbsp;|&nbsp; M = suara<br>Bensin â›½ terbatas (maks 100%) dan terus terkuras â€” bunuh kecoa/alien (+10, boss +30) atau ambil tabung â›½ untuk menambah. Semua â˜„ï¸ meteor bergerak dan bisa menabrak: kena = kaca kokpit pecah + nyawa âˆ’1. âš¡ Rapid Â· ðŸ›¡ï¸ Shield Â· ðŸ”¥ Surge Â· ðŸ’š Repair juga bisa jatuh.</p>
   </section>
 
   <section class="panel hidden shop-panel" id="shopPanel">
     <div class="shop-hero">
       <div>
-        <div class="hero-kicker">SUPPLY DEPOT · OPEN 24/7</div>
-        <h2 class="hero-title">🛒 SHOP PESAWAT & ITEM</h2>
+        <div class="hero-kicker">SUPPLY DEPOT Â· OPEN 24/7</div>
+        <h2 class="hero-title">ðŸ›’ SHOP PESAWAT & ITEM</h2>
         <p class="hero-sub">Tukar koin hasil run untuk pesawat warna-warni dan item pendukung.</p>
       </div>
-      <span class="coin-pill big">🪙 <b id="shopCoins">0</b></span>
+      <span class="coin-pill big">ðŸª™ <b id="shopCoins">0</b></span>
     </div>
     <div class="quick-nav">
-      <button type="button" data-go="lobbyPanel">🛠️ Hangar</button>
-      <button type="button" data-go="shopPanel" class="active">🛒 Shop</button>
-      <button type="button" data-go="boardPanel">🏆 Leaderboard</button>
+      <button type="button" data-go="lobbyPanel">ðŸ› ï¸ Hangar</button>
+      <button type="button" data-go="shopPanel" class="active">ðŸ›’ Shop</button>
+      <button type="button" data-go="boardPanel">ðŸ† Leaderboard</button>
     </div>
-    <div class="loadout-title">Pesawat premium · tampilan & ukuran berbeda</div>
+    <div class="loadout-title">Pesawat premium Â· tampilan & ukuran berbeda</div>
     <div class="ship-shop" id="shipShop"></div>
     <div class="loadout-title">Item pendukung</div>
     <div id="shopList"></div>
@@ -631,7 +726,7 @@
 
   <section class="panel hidden" id="adminPanel">
     <div class="admin-head">
-      <h2>🛡️ Admin Console</h2>
+      <h2>ðŸ›¡ï¸ Admin Console</h2>
       <button class="secondary small" id="btnAdminLogout">Keluar</button>
     </div>
     <p class="tagline">Pantau pemain, skor, dan sesi permainan. Akses hanya untuk akun admin tunggal.</p>
@@ -648,7 +743,7 @@
 
 <div class="overlay hidden" id="overlay">
   <div class="modal">
-    <div class="icon" id="resultIcon">🏆</div>
+    <div class="icon" id="resultIcon">ðŸ†</div>
     <h2 id="resultTitle">Run Selesai</h2>
     <div class="final" id="resultScore">0</div>
     <p id="resultText"></p>
@@ -661,7 +756,7 @@
 
 <div class="overlay hidden" id="adminOverlay">
   <div class="modal">
-    <div class="icon">🛡️</div>
+    <div class="icon">ðŸ›¡ï¸</div>
     <h2>Akses Admin</h2>
     <p>Hanya akun admin yang bisa membuka konsol ini.</p>
     <label>Username admin</label>
@@ -678,7 +773,7 @@
 
 <div class="overlay hidden" id="blockedOverlay">
   <div class="modal">
-    <div class="icon">⛔</div>
+    <div class="icon">â›”</div>
     <h2>Akses Ditangguhkan</h2>
     <p id="blockedText">Akun kamu diblokir oleh admin. Skor dan leaderboard lawan tetap bisa dilihat, tapi kamu belum bisa main.</p>
     <div class="row" style="justify-content:center">
@@ -690,7 +785,7 @@
 
 <div class="overlay hidden" id="recoverOverlay">
   <div class="modal">
-    <div class="icon">🔑</div>
+    <div class="icon">ðŸ”‘</div>
     <h2>Lupa Password</h2>
     <p>Masukkan kode pemulihan yang muncul saat kamu daftar. Kode berbentuk <b>SF-XXXX-XXXX</b>.</p>
     <label>Email atau username</label>
@@ -712,7 +807,7 @@
 
 <div class="overlay hidden" id="accountOverlay">
   <div class="modal">
-    <div class="icon">👨‍🚀</div>
+    <div class="icon">ðŸ‘¨â€ðŸš€</div>
     <h2>Akun Pilot</h2>
     <p id="accountName">Pilot</p>
     <label>Password lama</label>
@@ -735,7 +830,7 @@
 
 <div class="overlay hidden" id="codeOverlay">
   <div class="modal">
-    <div class="icon">🔑</div>
+    <div class="icon">ðŸ”‘</div>
     <h2>Kode Pemulihan</h2>
     <p id="codeHelp">Simpan kode ini di tempat aman. Kode hanya ditampilkan sekali.</p>
     <div class="recovery-code" id="recoveryCode">SF-XXXX-XXXX</div>
@@ -788,21 +883,21 @@ function isRetryableStatus(status) {
   return status === 502 || status === 503 || status === 504 || (status >= 520 && status <= 524);
 }
 function markWaking() {
-  $('conn').textContent = '● Server sedang bangun...';
+  $('conn').textContent = 'â— Server sedang bangun...';
   $('conn').className = 'pill';
 }
 async function retryApi(path, options, attempts = 3) {
   if (navigator.onLine === false) throw new Error('Kamu sedang offline. Sambungkan internet lalu coba lagi.');
   markWaking();
   if (!$('authPanel').classList.contains('hidden')) {
-    setMsg($('authMsg'), 'Server sedang bangun. Tunggu ±1 menit, jangan tutup halaman ini...');
+    setMsg($('authMsg'), 'Server sedang bangun. Tunggu Â±1 menit, jangan tutup halaman ini...');
   }
   for (let i = 0; i < attempts; i++) {
     const ok = await ensureBackendWait(i === 0 ? 180000 : 60000);
     if (!ok) break;
     try {
       const result = await api(path, options, false);
-      $('conn').textContent = '● Server terhubung';
+      $('conn').textContent = 'â— Server terhubung';
       $('conn').className = 'pill ok';
       return result;
     } catch (e) {
@@ -811,7 +906,7 @@ async function retryApi(path, options, attempts = 3) {
       await sleep(2000);
     }
   }
-  $('conn').textContent = '● Server offline';
+  $('conn').textContent = 'â— Server offline';
   $('conn').className = 'pill err';
   throw new Error('Server belum siap. Tunggu sebentar lalu coba lagi.');
 }
@@ -911,7 +1006,7 @@ async function waitForBackend(maxMs = 180000) {
 async function checkConnection() {
   try {
     await api('/health', {}, false);
-    $('conn').textContent = '● Server terhubung';
+    $('conn').textContent = 'â— Server terhubung';
     $('conn').className = 'pill ok';
     return true;
   } catch (e) {
@@ -920,22 +1015,24 @@ async function checkConnection() {
       if (ok) {
         try {
           await api('/health', {}, false);
-          $('conn').textContent = '● Server terhubung';
+          $('conn').textContent = 'â— Server terhubung';
           $('conn').className = 'pill ok';
           return true;
         } catch (_) { /* tetap tampil offline */ }
       }
     }
-    $('conn').textContent = '● Server offline';
+    $('conn').textContent = 'â— Server offline';
     $('conn').className = 'pill err';
     return false;
   }
 }
 
 function showPanel(id) {
-  ['authPanel', 'lobbyPanel', 'gamePanel', 'shopPanel', 'boardPanel', 'adminPanel'].forEach(p => $(p).classList.add('hidden'));
+  ['menuPanel','authPanel','lobbyPanel','gamePanel','shopPanel','boardPanel','adminPanel'].forEach(p => { const el=$(p); if (el) el.classList.add('hidden'); });
   if (id) $(id).classList.remove('hidden');
   document.querySelectorAll('[data-go]').forEach(b => b.classList.toggle('active', b.dataset.go === id));
+  if (id === 'menuPanel') { if (typeof startMenu3D==='function') startMenu3D(); setTimeout(()=>{ try{ if(menuPreview&&menuPreview.resize) menuPreview.resize(); }catch(_){} }, 50); }
+  else { if (typeof stopMenu3D==='function') stopMenu3D(); }
 }
 function updateHero() {
   const name = $('heroPlayer'), coin = $('heroCoins'), shopCoin = $('shopCoins'), seed = $('heroSeed');
@@ -1050,7 +1147,7 @@ function toggleSound() {
   if (audioCtx && masterGain) masterGain.gain.setTargetAtTime(soundOn ? .5 : 0, audioCtx.currentTime, .02);
   if (soundOn) { initAudio(); sfx('ui'); if (running && !over) startAmbient(); }
   else stopAmbient();
-  $('btnSound').textContent = soundOn ? '🔊 Suara' : '🔇 Bisu';
+  $('btnSound').textContent = soundOn ? 'ðŸ”Š Suara' : 'ðŸ”‡ Bisu';
 }
 $('btnSound').addEventListener('click', toggleSound);
 document.addEventListener('pointerdown', () => { if (soundOn) initAudio(); });
@@ -1067,7 +1164,7 @@ function setAuthMode(mode) {
   $('authSub').textContent = mode === 'login'
     ? 'Masuk pakai email. Sesi tersimpan otomatis di perangkat ini.'
     : 'Buat akun baru dengan email, mulai dari sektor pertama.';
-  $('btnAuth').textContent = mode === 'login' ? '🚀 Masuk Sekarang' : '✨ Buat Akun Pilot';
+  $('btnAuth').textContent = mode === 'login' ? 'ðŸš€ Masuk Sekarang' : 'âœ¨ Buat Akun Pilot';
   setMsg($('authMsg'), '');
 }
 $('btnLogin').addEventListener('click', () => setAuthMode('login'));
@@ -1094,7 +1191,7 @@ async function doAuth() {
     if (newRecoveryCode) {
       showRecoveryCode(
         newRecoveryCode,
-        'Akun berhasil dibuat. Simpan kode pemulihan ini — dipakai kalau kamu lupa password.'
+        'Akun berhasil dibuat. Simpan kode pemulihan ini â€” dipakai kalau kamu lupa password.'
       );
     }
   } catch (e) { setMsg($('authMsg'), e.message, true); }
@@ -1116,7 +1213,7 @@ function showRecoveryCode(code, help) {
 $('btnCopyCode').addEventListener('click', async () => {
   try {
     await navigator.clipboard.writeText(recoveryCodeValue);
-    setMsg($('codeMsg'), '✓ Kode disalin. Tempel di catatan amanmu.');
+    setMsg($('codeMsg'), 'âœ“ Kode disalin. Tempel di catatan amanmu.');
   } catch (_) {
     setMsg($('codeMsg'), 'Salin manual: ' + recoveryCodeValue);
   }
@@ -1152,11 +1249,11 @@ async function doRecover() {
     setAuthMode('login');
     $('regEmail').value = identifier;
     $('regPass').value = pass;
-    setMsg($('authMsg'), '✓ Password berhasil diubah. Tekan Masuk Sekarang.');
+    setMsg($('authMsg'), 'âœ“ Password berhasil diubah. Tekan Masuk Sekarang.');
     if (res.recovery_code) {
       showRecoveryCode(
         res.recovery_code,
-        'Password berhasil diubah. Ini kode pemulihan BARU — kode lama sudah tidak berlaku.'
+        'Password berhasil diubah. Ini kode pemulihan BARU â€” kode lama sudah tidak berlaku.'
       );
     }
   } catch (e) { setMsg($('recoverMsg'), e.message, true); }
@@ -1168,7 +1265,7 @@ $('btnRecover').addEventListener('click', doRecover);
 
 function openAccount() {
   if (!player) return showPanel('authPanel');
-  $('accountName').textContent = `${player.display_name} · @${player.username}`;
+  $('accountName').textContent = `${player.display_name} Â· @${player.username}`;
   $('accOldPass').value = '';
   $('accNewPass').value = '';
   $('accNewPass2').value = '';
@@ -1204,7 +1301,7 @@ async function doChangePassword() {
     $('accOldPass').value = '';
     $('accNewPass').value = '';
     $('accNewPass2').value = '';
-    setMsg($('accountMsg'), '✓ ' + res.message);
+    setMsg($('accountMsg'), 'âœ“ ' + res.message);
   } catch (e) { setMsg($('accountMsg'), e.message, true); }
 }
 $('btnChangePass').addEventListener('click', doChangePassword);
@@ -1218,20 +1315,24 @@ async function doMakeRecoveryCode() {
       method: 'POST',
       body: JSON.stringify({ current_password: pass })
     });
-    setMsg($('accountMsg'), '✓ Kode pemulihan baru dibuat.');
-    showRecoveryCode(res.recovery_code, 'Kode pemulihan baru. Kode lama sudah tidak berlaku — simpan yang ini.');
+    setMsg($('accountMsg'), 'âœ“ Kode pemulihan baru dibuat.');
+    showRecoveryCode(res.recovery_code, 'Kode pemulihan baru. Kode lama sudah tidak berlaku â€” simpan yang ini.');
   } catch (e) { setMsg($('accountMsg'), e.message, true); }
 }
 $('btnMakeCode').addEventListener('click', doMakeRecoveryCode);
 
 async function afterLogin() {
-  $('playerInfo').textContent = `${player.display_name} · ${player.coins} koin · ⚙️`;
+  $('playerInfo').textContent = `${player.display_name} • ${player.coins} koin`;
   updateHero();
+  if (typeof syncMenuUI==='function') syncMenuUI();
   $('blockedOverlay').classList.add('hidden');
   updateAdminVisibility();
   if (player.is_blocked) { showBlocked(); return; }
   await refreshInventory();
-  showPanel('lobbyPanel');
+  // Tetap di main menu setelah login/restore; user tekan PLAY untuk masuk lobby.
+  if (typeof running !== 'undefined' && running) return;
+  showPanel('menuPanel');
+  if (typeof showMenuCard==='function') showMenuCard('menuHome');
 }
 let restoringPlayer = null;
 function restorePlayer() {
@@ -1250,7 +1351,8 @@ async function restorePlayerInner() {
     // Jangan hapus sesi kalau backend sedang gangguan/cold start.
     // Sesi hanya dibuang kalau pemain memang tidak ditemukan atau ditolak.
     if (/HTTP 401|HTTP 404|tidak ditemukan/i.test(e.message)) localStorage.removeItem(PLAYER_KEY);
-    showPanel('authPanel');
+    showPanel('menuPanel');
+    if (typeof showMenuCard==='function') showMenuCard('menuHome');
   }
 }
 
@@ -1309,7 +1411,7 @@ async function renderShop() {
           <div>
             <b style="color:${m.accent}">${m.name}</b> <span class="tag hot">${rarity}</span><br>
             <span>${m.desc}</span><br>
-            <small>${owned ? '✓ Sudah kamu miliki' : '🪙 ' + price + ' koin'}</small>
+            <small>${owned ? 'âœ“ Sudah kamu miliki' : 'ðŸª™ ' + price + ' koin'}</small>
           </div>
           ${owned
             ? `<button class="small secondary" data-select-ship="${id}">${id === selectedShip ? 'Dipakai' : 'Pakai'}</button>`
@@ -1341,7 +1443,7 @@ async function renderShop() {
             selectShip(shipId);
           }
           player = await api('/api/players/' + player.id);
-          $('playerInfo').textContent = `${player.display_name} · ${player.coins} koin · ⚙️`;
+          $('playerInfo').textContent = `${player.display_name} Â· ${player.coins} koin Â· âš™ï¸`;
           await refreshInventory();
           setMsg($('shopMsg'), shipId ? `${SHIP_MODELS[shipId].name} berhasil dibeli dan dipakai!` : res.message);
         } catch (e) { setMsg($('shopMsg'), e.message, true); }
@@ -1364,6 +1466,8 @@ async function renderBoard() {
 $('btnLobby').addEventListener('click', () => player ? showPanel('lobbyPanel') : showPanel('authPanel'));
 $('btnShop').addEventListener('click', () => { showPanel('shopPanel'); renderShop(); });
 $('btnBoard').addEventListener('click', () => { showPanel('boardPanel'); renderBoard(); });
+const btnMenuTop = $('btnMainMenu');
+if (btnMenuTop) btnMenuTop.addEventListener('click', () => { showPanel('menuPanel'); if(typeof showMenuCard==='function') showMenuCard('menuHome'); if(typeof syncMenuUI==='function') syncMenuUI(); });
 
 /* ===================== ADMIN (akun tunggal, butuh token) ===================== */
 const ADMIN_TOKEN_KEY = 'sf_admin_token';
@@ -1412,7 +1516,7 @@ $('btnAdmin').addEventListener('click', openAdmin);
 $('btnAdminOpen').addEventListener('click', openAdmin);
 $('btnAdminCancel').addEventListener('click', () => $('adminOverlay').classList.add('hidden'));
 function showBlocked() {
-  $('playerInfo').textContent = player ? `${player.display_name} · DIBLOKIR` : 'Akun diblokir';
+  $('playerInfo').textContent = player ? `${player.display_name} Â· DIBLOKIR` : 'Akun diblokir';
   $('btnAdmin').classList.add('hidden');
   $('blockedOverlay').classList.remove('hidden');
 }
@@ -1517,7 +1621,7 @@ function renderAdminTable(tab, rows) {
       const role = r.is_admin ? '<span class="badge admin">ADMIN</span>' : 'pilot';
       const blocked = r.is_blocked ? ' <span class="badge blocked">BLOKIR</span>' : '';
       const action = r.is_admin
-        ? '—'
+        ? 'â€”'
         : `<button class="reset-btn" data-reset-id="${r.id}" data-reset-name="${esc(r.display_name)}">Reset pass</button> <button class="block-btn${r.is_blocked ? ' unblock' : ''}" data-block-id="${r.id}" data-blocked="${r.is_blocked ? '0' : '1'}">${r.is_blocked ? 'Buka' : 'Blokir'}</button>`;
       return `<tr><td>${r.id}</td><td>${esc(r.username)}</td><td>${esc(r.display_name)}</td><td>${r.best_score}</td><td>${r.coins}</td><td>${role}${blocked}</td><td>${action}</td></tr>`;
     }
@@ -1547,39 +1651,39 @@ let cooldown = 0, lastTime = 0, startedAt = 0, shake = 0;
 let buffs = { rapid: 0, surge: 0, shield: 0 };
 let toastTimer = 0, impactTimer = 0, lastHudScore = 0;
 const DROP_INFO = {
-  repair: { label: '+1 NYAWA', color: '#4ade80', icon: '💚' },
-  rapid:  { label: 'RAPID FIRE', color: '#38e8ff', icon: '⚡' },
-  shield: { label: 'SHIELD AKTIF', color: '#8af7ff', icon: '🛡️' },
-  surge:  { label: 'SURGE · BOLA API ×1.5', color: '#ff9f43', icon: '🔥' },
-  fuel:   { label: 'BENSIN +30', color: '#ffd166', icon: '⛽' },
-  coin:   { label: '+200 SKOR', color: '#ffd166', icon: '🪙' }
+  repair: { label: '+1 NYAWA', color: '#4ade80', icon: 'ðŸ’š' },
+  rapid:  { label: 'RAPID FIRE', color: '#38e8ff', icon: 'âš¡' },
+  shield: { label: 'SHIELD AKTIF', color: '#8af7ff', icon: 'ðŸ›¡ï¸' },
+  surge:  { label: 'SURGE Â· BOLA API Ã—1.5', color: '#ff9f43', icon: 'ðŸ”¥' },
+  fuel:   { label: 'BENSIN +30', color: '#ffd166', icon: 'â›½' },
+  coin:   { label: '+200 SKOR', color: '#ffd166', icon: 'ðŸª™' }
 };
 
 /* ---- LOADOUT: MODEL PESAWAT & SENJATA ---- */
 const SHIP_KEY = 'sf_ship', WEAPON_KEY = 'sf_weapon', SHIP_OWNED_KEY = 'sf_ships';
 const FREE_SHIPS = ['vanguard', 'raptor', 'phantom', 'crimson', 'azure', 'solar', 'rose'];
 const SHIP_MODELS = {
-  vanguard: { name: 'VANGUARD', icon: '🚀', accent: '#38e8ff', color: 0x38e8ff, desc: 'Fighter seimbang · ukuran sedang', speed: 330, scale: 1, hitbox: 1, dmgMult: 1, fireScale: 1 },
-  raptor:   { name: 'RAPTOR',   icon: '✈️', accent: '#ff9f43', color: 0xff9f43, desc: 'Sayap tajam · lincah & agresif', speed: 365, scale: .95, hitbox: .95, dmgMult: 1, fireScale: 1 },
-  phantom:  { name: 'PHANTOM',  icon: '🛸', accent: '#c084fc', color: 0xc084fc, desc: 'Stealth lebar · glow ungu', speed: 345, scale: 1.05, hitbox: 1.05, dmgMult: 1, fireScale: 1 },
-  spectre:  { name: 'SPECTRE',  icon: '🛩️', accent: '#7dffd4', color: 0x7dffd4, desc: 'Mini · paling cepat · bola api ×1.4', speed: 420, scale: .68, hitbox: .72, dmgMult: 1.4, fireScale: 1.15, price: 600, shopCode: 'ship_spectre' },
-  nova:     { name: 'NOVA',     icon: '🌟', accent: '#ffd166', color: 0xffd166, desc: 'Sayap swept · bola api ×1.7', speed: 370, scale: 1.2, hitbox: 1.1, dmgMult: 1.7, fireScale: 1.3, price: 1000, shopCode: 'ship_nova' },
-  titan:    { name: 'TITAN',    icon: '🛳️', accent: '#4ade80', color: 0x4ade80, desc: 'Kapaltempur 4 mesin · bola api ×2', speed: 285, scale: 1.55, hitbox: 1.3, dmgMult: 2, fireScale: 1.45, price: 1600, shopCode: 'ship_titan' },
-  crimson:  { name: 'CRIMSON',  icon: '🔴', accent: '#ff4d5e', color: 0xff4d5e, desc: 'Interceptor merah · lincah', speed: 360, scale: .92, hitbox: .92, dmgMult: 1.3, fireScale: 1.1, price: 700, shopCode: 'ship_crimson' },
-  azure:    { name: 'AZURE',    icon: '🔵', accent: '#3b82f6', color: 0x3b82f6, desc: 'Fighter biru elektrik · stabil', speed: 350, scale: 1, hitbox: 1, dmgMult: 1.2, fireScale: 1.05, price: 700, shopCode: 'ship_azure' },
-  solar:    { name: 'SOLAR',    icon: '🟡', accent: '#ffe066', color: 0xffe066, desc: 'Pesawat kuning surya · damage ×1.5', speed: 335, scale: 1.1, hitbox: 1.05, dmgMult: 1.5, fireScale: 1.2, price: 900, shopCode: 'ship_solar' },
-  rose:     { name: 'ROSE',     icon: '🌸', accent: '#ff7bd5', color: 0xff7bd5, desc: 'Fighter pink neon · ringan', speed: 400, scale: .8, hitbox: .8, dmgMult: 1.25, fireScale: 1.1, price: 800, shopCode: 'ship_rose' }
+  vanguard: { name: 'VANGUARD', icon: 'ðŸš€', accent: '#38e8ff', color: 0x38e8ff, desc: 'Fighter seimbang Â· ukuran sedang', speed: 330, scale: 1, hitbox: 1, dmgMult: 1, fireScale: 1 },
+  raptor:   { name: 'RAPTOR',   icon: 'âœˆï¸', accent: '#ff9f43', color: 0xff9f43, desc: 'Sayap tajam Â· lincah & agresif', speed: 365, scale: .95, hitbox: .95, dmgMult: 1, fireScale: 1 },
+  phantom:  { name: 'PHANTOM',  icon: 'ðŸ›¸', accent: '#c084fc', color: 0xc084fc, desc: 'Stealth lebar Â· glow ungu', speed: 345, scale: 1.05, hitbox: 1.05, dmgMult: 1, fireScale: 1 },
+  spectre:  { name: 'SPECTRE',  icon: 'ðŸ›©ï¸', accent: '#7dffd4', color: 0x7dffd4, desc: 'Mini Â· paling cepat Â· bola api Ã—1.4', speed: 420, scale: .68, hitbox: .72, dmgMult: 1.4, fireScale: 1.15, price: 600, shopCode: 'ship_spectre' },
+  nova:     { name: 'NOVA',     icon: 'ðŸŒŸ', accent: '#ffd166', color: 0xffd166, desc: 'Sayap swept Â· bola api Ã—1.7', speed: 370, scale: 1.2, hitbox: 1.1, dmgMult: 1.7, fireScale: 1.3, price: 1000, shopCode: 'ship_nova' },
+  titan:    { name: 'TITAN',    icon: 'ðŸ›³ï¸', accent: '#4ade80', color: 0x4ade80, desc: 'Kapaltempur 4 mesin Â· bola api Ã—2', speed: 285, scale: 1.55, hitbox: 1.3, dmgMult: 2, fireScale: 1.45, price: 1600, shopCode: 'ship_titan' },
+  crimson:  { name: 'CRIMSON',  icon: 'ðŸ”´', accent: '#ff4d5e', color: 0xff4d5e, desc: 'Interceptor merah Â· lincah', speed: 360, scale: .92, hitbox: .92, dmgMult: 1.3, fireScale: 1.1, price: 700, shopCode: 'ship_crimson' },
+  azure:    { name: 'AZURE',    icon: 'ðŸ”µ', accent: '#3b82f6', color: 0x3b82f6, desc: 'Fighter biru elektrik Â· stabil', speed: 350, scale: 1, hitbox: 1, dmgMult: 1.2, fireScale: 1.05, price: 700, shopCode: 'ship_azure' },
+  solar:    { name: 'SOLAR',    icon: 'ðŸŸ¡', accent: '#ffe066', color: 0xffe066, desc: 'Pesawat kuning surya Â· damage Ã—1.5', speed: 335, scale: 1.1, hitbox: 1.05, dmgMult: 1.5, fireScale: 1.2, price: 900, shopCode: 'ship_solar' },
+  rose:     { name: 'ROSE',     icon: 'ðŸŒ¸', accent: '#ff7bd5', color: 0xff7bd5, desc: 'Fighter pink neon Â· ringan', speed: 400, scale: .8, hitbox: .8, dmgMult: 1.25, fireScale: 1.1, price: 800, shopCode: 'ship_rose' }
 };
 let ownedShips = new Set([
   ...FREE_SHIPS,
   ...JSON.parse(localStorage.getItem(SHIP_OWNED_KEY) || '[]')
 ]);
 const WEAPONS = {
-  pulse:   { name: 'PULSE CANNON', icon: '🔵', color: '#38e8ff', hex: 0x38e8ff, desc: 'Laser sangat cepat', cd: .20, speed: 860, dmg: 1, shots: 1, spread: 0, pierce: 0, size: .32, len: 1 },
-  twin:    { name: 'TWIN BLASTER', icon: '⚡', color: '#ffd166', hex: 0xffd166, desc: '2 tembakan sejajar', cd: .18, speed: 940, dmg: 1, shots: 2, spread: 0, pierce: 0, size: .28, len: 1 },
-  lance:   { name: 'ION LANCE',    icon: '💜', color: '#ff4fa3', hex: 0xff4fa3, desc: 'Tembus hingga 3 alien', cd: .34, speed: 1250, dmg: 1, shots: 1, spread: 0, pierce: 3, size: .22, len: 3.4 },
-  scatter: { name: 'NOVA SCATTER', icon: '🌟', color: '#ff9f43', hex: 0xff9f43, desc: '5 peluru menyebar', cd: .42, speed: 760, dmg: 1, shots: 5, spread: .42, pierce: 0, size: .26, len: .9 },
-  plasma:  { name: 'PLASMA CORE',  icon: '🟢', color: '#4ade80', hex: 0x4ade80, desc: 'Orb besar, damage 2', cd: .40, speed: 640, dmg: 2, shots: 1, spread: 0, pierce: 0, size: .78, len: 1.4 }
+  pulse:   { name: 'PULSE CANNON', icon: 'ðŸ”µ', color: '#38e8ff', hex: 0x38e8ff, desc: 'Laser sangat cepat', cd: .20, speed: 860, dmg: 1, shots: 1, spread: 0, pierce: 0, size: .32, len: 1 },
+  twin:    { name: 'TWIN BLASTER', icon: 'âš¡', color: '#ffd166', hex: 0xffd166, desc: '2 tembakan sejajar', cd: .18, speed: 940, dmg: 1, shots: 2, spread: 0, pierce: 0, size: .28, len: 1 },
+  lance:   { name: 'ION LANCE',    icon: 'ðŸ’œ', color: '#ff4fa3', hex: 0xff4fa3, desc: 'Tembus hingga 3 alien', cd: .34, speed: 1250, dmg: 1, shots: 1, spread: 0, pierce: 3, size: .22, len: 3.4 },
+  scatter: { name: 'NOVA SCATTER', icon: 'ðŸŒŸ', color: '#ff9f43', hex: 0xff9f43, desc: '5 peluru menyebar', cd: .42, speed: 760, dmg: 1, shots: 5, spread: .42, pierce: 0, size: .26, len: .9 },
+  plasma:  { name: 'PLASMA CORE',  icon: 'ðŸŸ¢', color: '#4ade80', hex: 0x4ade80, desc: 'Orb besar, damage 2', cd: .40, speed: 640, dmg: 2, shots: 1, spread: 0, pierce: 0, size: .78, len: 1.4 }
 };
 let selectedShip = SHIP_MODELS[localStorage.getItem(SHIP_KEY)] && ownedShips.has(localStorage.getItem(SHIP_KEY))
   ? localStorage.getItem(SHIP_KEY) : 'vanguard';
@@ -1613,7 +1717,7 @@ function renderLoadoutSummary() {
   const m = SHIP_MODELS[selectedShip], w = WEAPONS[selectedWeapon];
   const dmg = w.dmg * m.dmgMult, rate = w.shots / w.cd;
   const gears = equip.size
-    ? [...equip].map(c => (inventory.find(i => i.item_code === c) || {}).name || c).join(' · ')
+    ? [...equip].map(c => (inventory.find(i => i.item_code === c) || {}).name || c).join(' Â· ')
     : 'Tidak ada item dipakai';
   const box = $('loadoutSummary');
   box.style.setProperty('--accent', m.accent);
@@ -1623,12 +1727,12 @@ function renderLoadoutSummary() {
       <div class="preview-meta">
         <b>${m.name}</b>
         <small>${m.desc}</small>
-        <div class="equipped-note">🎒 ${esc(gears)}</div>
+        <div class="equipped-note">ðŸŽ’ ${esc(gears)}</div>
       </div>
     </div>
     <div class="loadout-stats">
       ${statBar('KECEPATAN', m.speed, 430, m.speed + ' u/s')}
-      ${statBar('DAMAGE', dmg, 4, '×' + dmg.toFixed(1))}
+      ${statBar('DAMAGE', dmg, 4, 'Ã—' + dmg.toFixed(1))}
       ${statBar('FIRE RATE', rate, 8, rate.toFixed(1) + '/s')}
       ${statBar('AGILITAS', 2 - m.hitbox, 1.3, Math.round((2 - m.hitbox) * 100) + '%')}
       <div class="statline"><span>DPS</span><div></div><em>${Math.round(dmg * rate)} /detik</em></div>
@@ -1644,8 +1748,8 @@ function renderLoadout() {
     b.style.setProperty('--accent', m.accent);
     b.innerHTML = owned
       ? `<b>${m.icon} ${m.name}</b><span>${m.desc}</span>
-         <div class="tags"><span class="tag">SPD ${m.speed}</span><span class="tag hot">DMG ×${m.dmgMult}</span><span class="tag">${Math.round(m.scale * 100)}% UKURAN</span></div>`
-      : `<b>🔒 ${m.name}</b><span>Beli di Shop · ${m.price} koin</span>`;
+         <div class="tags"><span class="tag">SPD ${m.speed}</span><span class="tag hot">DMG Ã—${m.dmgMult}</span><span class="tag">${Math.round(m.scale * 100)}% UKURAN</span></div>`
+      : `<b>ðŸ”’ ${m.name}</b><span>Beli di Shop Â· ${m.price} koin</span>`;
     b.addEventListener('click', () => {
       if (!owned) {
         showPanel('shopPanel');
@@ -1725,7 +1829,7 @@ function spawnWave() {
       mesh: null
     });
   }
-  $('sectorLabel').textContent = `SEKTOR ${String(wave).padStart(2, '0')} · ${sectorName(wave)}`;
+  $('sectorLabel').textContent = `SEKTOR ${String(wave).padStart(2, '0')} Â· ${sectorName(wave)}`;
 }
 
 function resetGame() {
@@ -1754,7 +1858,7 @@ function resetGame() {
   sfx('wave');
   updateHUD();
   $('hudSeed').textContent = session.seed;
-  $('hudStatus').textContent = session.rapid_active ? 'LIVE · RAPID' : 'LIVE';
+  $('hudStatus').textContent = session.rapid_active ? 'LIVE Â· RAPID' : 'LIVE';
 }
 function updateHUD() {
   $('hudScore').textContent = score;
@@ -1779,10 +1883,10 @@ function updateFuelHUD() {
 }
 function updateBuffHUD() {
   const parts = [];
-  if (buffs.rapid > 0) parts.push('⚡' + Math.ceil(buffs.rapid) + 's');
-  if (buffs.shield > 0) parts.push('🛡️' + buffs.shield);
-  if (buffs.surge > 0) parts.push('🔥' + Math.ceil(buffs.surge) + 's');
-  $('hudBuff').textContent = parts.join(' ') || '—';
+  if (buffs.rapid > 0) parts.push('âš¡' + Math.ceil(buffs.rapid) + 's');
+  if (buffs.shield > 0) parts.push('ðŸ›¡ï¸' + buffs.shield);
+  if (buffs.surge > 0) parts.push('ðŸ”¥' + Math.ceil(buffs.surge) + 's');
+  $('hudBuff').textContent = parts.join(' ') || 'â€”';
 }
 function showToast(text, color) {
   const el = $('gameToast');
@@ -1945,9 +2049,9 @@ function killEnemy(index) {
   const fuelBefore = fuel;
   fuel = Math.min(100, fuel + fuelGain);
   const fuelGot = Math.round(fuel - fuelBefore);
-  if (fuelGot > 0) { floatText('⛽ +' + fuelGot, e.x, e.y + 20, 'pickup'); pulseHud('hudFuel'); }
+  if (fuelGot > 0) { floatText('â›½ +' + fuelGot, e.x, e.y + 20, 'pickup'); pulseHud('hudFuel'); }
   if (fuel > 40) fuelWarn = 0;
-  // Hadiah bensin dari kecoa/alien: kadang menjatuhkan tabung ⛽, boss selalu.
+  // Hadiah bensin dari kecoa/alien: kadang menjatuhkan tabung â›½, boss selalu.
   if (e.type === 'boss' || Math.random() < .25) {
     const fd = { x: e.x + 16, y: e.y, w: 22, h: 22, type: 'fuel', mesh: null };
     fd.mesh = makeDrop('fuel');
@@ -1956,7 +2060,7 @@ function killEnemy(index) {
   }
   if (combo > 0 && combo % 5 === 0) {
     floatText(combo + 'x COMBO!', ship.x, ship.y - 70, 'combo');
-    showToast('🔥 ' + combo + 'x COMBO!', '#ff4fa3');
+    showToast('ðŸ”¥ ' + combo + 'x COMBO!', '#ff4fa3');
     sfx('pickup');
   }
   shake = Math.max(shake, e.type === 'boss' ? 8 : 3);
@@ -1983,9 +2087,9 @@ function hitPlayer(source) {
     buffs.shield--;
     shake = 4;
     burst(ship.x, ship.y, '#8af7ff', 22);
-    floatText('🛡️ BLOCK', ship.x, ship.y - 36, 'pickup');
+    floatText('ðŸ›¡ï¸ BLOCK', ship.x, ship.y - 36, 'pickup');
     flashImpact();
-    showToast('🛡️ SHIELD MENYERAP SERANGAN', '#8af7ff');
+    showToast('ðŸ›¡ï¸ SHIELD MENYERAP SERANGAN', '#8af7ff');
     sfx('shield');
     updateBuffHUD();
     return;
@@ -1994,13 +2098,13 @@ function hitPlayer(source) {
   combo = 0;
   shake = 10;
   burst(ship.x, ship.y, '#ff5c5c', 30);
-  floatText('−1 ❤', ship.x, ship.y - 38, 'hurt');
+  floatText('âˆ’1 â¤', ship.x, ship.y - 38, 'hurt');
   flashImpact();
   sfx('damage');
   if (source === 'rock') {
     showCrackedGlass(ship.x, ship.y);
     sfx('glass');
-    showToast('☄️ KACA KOKPIT PECAH!', '#ff9f43');
+    showToast('â˜„ï¸ KACA KOKPIT PECAH!', '#ff9f43');
   }
   updateHUD();
   if (lives <= 0) {
@@ -2010,8 +2114,8 @@ function hitPlayer(source) {
 }
 function outOfFuel() {
   fuel = 20;
-  showToast('⛽ BENSIN HABIS! −1 ❤', '#ff9f43');
-  floatText('⛽ HABIS', ship.x, ship.y - 60, 'hurt');
+  showToast('â›½ BENSIN HABIS! âˆ’1 â¤', '#ff9f43');
+  floatText('â›½ HABIS', ship.x, ship.y - 60, 'hurt');
   hitPlayer('fuel');
 }
 function update(dt) {
@@ -2026,7 +2130,7 @@ function update(dt) {
     if (over) return;
   } else if (fuel <= 20) {
     fuelWarn -= dt;
-    if (fuelWarn <= 0) { showToast('⛽ BENSIN MENIPIS!', '#ff9f43'); fuelWarn = 8; }
+    if (fuelWarn <= 0) { showToast('â›½ BENSIN MENIPIS!', '#ff9f43'); fuelWarn = 8; }
   } else if (fuel > 40) {
     fuelWarn = 0;
   }
@@ -2081,7 +2185,7 @@ function update(dt) {
       b.hit.add(e);
       e.hp -= b.dmg;
       burst(b.x, e.y, '#ff9f43', 6);
-      floatText('−' + b.dmg, e.x, e.y - 18, 'hit');
+      floatText('âˆ’' + b.dmg, e.x, e.y - 18, 'hit');
       sfx('hit');
       if (e.mesh && e.mesh.userData.bar) e.mesh.userData.bar.scale.x = Math.max(0, e.hp / e.maxHp);
       if (b.pierce > 0) b.pierce--;
@@ -2173,7 +2277,7 @@ function update(dt) {
     spawnWave();
     sfx('wave');
     floatText('SEKTOR ' + String(wave).padStart(2, '0'), W / 2, H * .32, 'wave');
-    showToast('🌌 SEKTOR ' + String(wave).padStart(2, '0'), '#38e8ff');
+    showToast('ðŸŒŒ SEKTOR ' + String(wave).padStart(2, '0'), '#38e8ff');
     updateHUD();
   }
   updateFuelHUD();
@@ -2192,7 +2296,7 @@ const LOW_POWER = FORCE_LOW || IS_TOUCH || (window.matchMedia && (
 // Turunkan resolusi render sedikit: pengorbanan tajam kecil, FPS jauh lebih stabil.
 const PIXEL_CAP = LOW_POWER ? .85 : 1.5;
 const FRAME_MS = LOW_POWER ? 1000 / 30 : 0;    // HP dibatasi 30 FPS (hemat baterai)
-const MINI_MS = LOW_POWER ? 100 : 0;           // radar digambar 10×/detik, bukan tiap frame
+const MINI_MS = LOW_POWER ? 100 : 0;           // radar digambar 10Ã—/detik, bukan tiap frame
 let lastRender = 0, lastMini = 0;
 
 const sceneCanvas = $('scene');
@@ -2987,7 +3091,7 @@ function spawnAsteroid(quiet) {
   a.mesh = makeAsteroidMesh(size);
   dynamic.add(a.mesh);
   asteroids.push(a);
-  if (!quiet && Math.random() < .35) showToast('☄️ BATU METEOR!', '#ff9f43');
+  if (!quiet && Math.random() < .35) showToast('â˜„ï¸ BATU METEOR!', '#ff9f43');
 }
 
 const PMAX = LOW_POWER ? 160 : 560;
@@ -3230,7 +3334,7 @@ function drawMinimap() {
 
 function loop(ts) {
   if (!running) return;
-  // Batasi frame di HP supaya GPU/CPU tidak bekerja 60×/detik terus-menerus.
+  // Batasi frame di HP supaya GPU/CPU tidak bekerja 60Ã—/detik terus-menerus.
   if (FRAME_MS && ts - lastRender < FRAME_MS) {
     requestAnimationFrame(loop);
     return;
@@ -3282,21 +3386,22 @@ async function finishRun() {
       })
     });
     player = await api('/api/players/' + player.id);
-    $('playerInfo').textContent = `${player.display_name} · ${player.coins} koin · ⚙️`;
+    $('playerInfo').textContent = `${player.display_name} Â· ${player.coins} koin Â· âš™ï¸`;
     showResult(res);
   } catch (e) {
     showResult({ valid: false, reason: e.message, score, rank: null, coins_earned: 0 });
   }
 }
 function showResult(res) {
-  $('resultIcon').textContent = res.valid ? '🏆' : '⚠️';
+  if (res && res.valid) { try { addMenuCredits(Math.max(50, Math.floor((res.score||0)/10))); } catch(_){} }
+  $('resultIcon').textContent = res.valid ? '🏁' : '⚠️';
   $('resultTitle').textContent = res.valid ? 'Run Selesai!' : 'Skor Ditolak';
-  $('resultScore').textContent = res.score.toLocaleString();
+  $('resultScore').textContent = (res.score||0).toLocaleString();
   $('resultText').innerHTML =
-    `Sektor <b>${wave}</b> · Kill <b>${kills}</b> · Combo maks <b>${maxCombo}</b><br>` +
-    (res.valid ? `Peringkat #${res.rank} · +${res.coins_earned} koin` : res.reason) +
-    (endReason === 'fuel' ? '<br><span style="color:#ffd166">⛽ Bensin habis — kalahkan musuh untuk isi ulang.</span>'
-      : endReason === 'rock' ? '<br><span style="color:#ff9f43">☄️ Ditabrak batu luar angkasa.</span>' : '');
+    `Sektor <b>${wave}</b> Â· Kill <b>${kills}</b> Â· Combo maks <b>${maxCombo}</b><br>` +
+    (res.valid ? `Peringkat #${res.rank} Â· +${res.coins_earned} koin` : res.reason) +
+    (endReason === 'fuel' ? '<br><span style="color:#ffd166">â›½ Bensin habis â€” kalahkan musuh untuk isi ulang.</span>'
+      : endReason === 'rock' ? '<br><span style="color:#ff9f43">â˜„ï¸ Ditabrak batu luar angkasa.</span>' : '');
   $('overlay').classList.remove('hidden');
 }
 $('btnAgain').addEventListener('click', async () => {
@@ -3323,7 +3428,7 @@ document.addEventListener('keydown', e => {
   if (e.code === 'Space') { keys.fire = true; e.preventDefault(); }
   if (k === 'p' && running && !over) {
     paused = !paused;
-    $('hudStatus').textContent = paused ? 'PAUSE' : (session.rapid_active ? 'LIVE · RAPID' : 'LIVE');
+    $('hudStatus').textContent = paused ? 'PAUSE' : (session.rapid_active ? 'LIVE Â· RAPID' : 'LIVE');
   }
   if (k === 'm') toggleSound();
 });
@@ -3375,6 +3480,297 @@ $('btnFullscreen').addEventListener('click', async () => {
 });
 document.addEventListener('fullscreenchange', resizeScene);
 
+
+/* ===================== MAIN MENU / HANGAR 3D (SPICE FIGHTER) ===================== */
+const MENU_SAVE_KEY = 'sf_menu_save_v1';
+const MENU_SHIPS = [
+  { id:'sf01', code:'SF-01 FALCON',    cls:'Fighter',     price:0,    speed:72, armor:50, damage:55, fire:68, special:'Balanced Boost',  map:'vanguard', accent:'#38e8ff' },
+  { id:'sf02', code:'SF-02 VIPER',     cls:'Interceptor', price:800,  speed:92, armor:35, damage:58, fire:84, special:'Afterburner',     map:'spectre',  accent:'#7dffd4' },
+  { id:'sf03', code:'SF-03 RHINO',     cls:'Heavy',       price:1200, speed:45, armor:92, damage:76, fire:45, special:'Shield Plate',    map:'titan',    accent:'#4ade80' },
+  { id:'sf04', code:'SF-04 PHANTOM',   cls:'Stealth',     price:1500, speed:78, armor:42, damage:66, fire:70, special:'Cloak Drift',     map:'phantom',  accent:'#c084fc' },
+  { id:'sf05', code:'SF-05 STRIKER',   cls:'Assault',     price:1800, speed:66, armor:58, damage:88, fire:62, special:'Heavy Shot',      map:'nova',     accent:'#ffd166' },
+  { id:'sf06', code:'SF-06 TEMPEST',   cls:'Scout',       price:2200, speed:86, armor:34, damage:52, fire:90, special:'Radar Burst',     map:'raptor',   accent:'#ff9f43' },
+  { id:'sf07', code:'SF-07 AEGIS',     cls:'Defender',    price:2600, speed:60, armor:84, damage:64, fire:56, special:'Energy Shield',   map:'azure',    accent:'#3b82f6' },
+  { id:'sf08', code:'SF-08 DESTROYER', cls:'Elite',       price:3200, speed:74, armor:78, damage:95, fire:76, special:'Plasma Burst',    map:'crimson',  accent:'#ff4d5e' }
+];
+function loadMenuSave() {
+  try {
+    const s = JSON.parse(localStorage.getItem(MENU_SAVE_KEY) || '{}');
+    const owned = Array.isArray(s.owned) && s.owned.length ? s.owned.filter(id => MENU_SHIPS.some(m=>m.id===id)) : ['sf01'];
+    if (!owned.includes('sf01')) owned.unshift('sf01');
+    return {
+      credits: Number.isFinite(s.credits) ? Math.max(0, Math.floor(s.credits)) : 2500,
+      owned,
+      selected: MENU_SHIPS.some(m=>m.id===s.selected) ? s.selected : 'sf01',
+      upgrades: (s.upgrades && typeof s.upgrades === 'object') ? s.upgrades : {},
+      quality: s.quality || 'auto'
+    };
+  } catch (_) { return { credits: 2500, owned: ['sf01'], selected: 'sf01', upgrades: {}, quality: 'auto' }; }
+}
+let menuSave = loadMenuSave();
+function saveMenuSave() { try { localStorage.setItem(MENU_SAVE_KEY, JSON.stringify(menuSave)); } catch(_){} }
+function menuIndexOf(id){ const i = MENU_SHIPS.findIndex(s=>s.id===id); return i>=0?i:0; }
+let menuIndex = menuIndexOf(menuSave.selected);
+let menuPreview = null;
+
+function showMenuCard(which) {
+  ['menuHome','menuHangar','menuSettings','menuCreditsBox'].forEach(id => {
+    const el = $(id); if (el) el.classList.toggle('hidden', id !== which);
+  });
+}
+function menuCredits() { return menuSave.credits || 0; }
+function addMenuCredits(n) { menuSave.credits = Math.max(0, (menuSave.credits||0) + Math.max(0, Math.floor(n||0))); saveMenuSave(); syncMenuUI(); }
+function syncMenuUI() {
+  const s = MENU_SHIPS[menuIndex] || MENU_SHIPS[0];
+  const owned = menuSave.owned.includes(s.id);
+  const up = Math.max(0, Math.min(3, menuSave.upgrades[s.id] || 0));
+  const stat = (v) => Math.min(99, v + up * 2);
+  const setBar = (base, v) => { const bar=$(base); const val=$(base+'V'); if(bar) bar.style.width = Math.min(100,v)+'%'; if(val) val.textContent = String(v); };
+  setBar('statSpeed', stat(s.speed)); setBar('statArmor', stat(s.armor)); setBar('statDamage', stat(s.damage)); setBar('statFire', stat(s.fire));
+  const set = (id, v) => { const el=$(id); if(el) el.textContent = v; };
+  set('hangarName', s.code);
+  set('hangarClass', s.cls + (up?` • Upgrade Lv.${up}`:''));
+  set('statSpecial', s.special);
+  set('hangarCredits', String(menuCredits()));
+  set('menuCreditsVal', String(menuCredits()));
+  set('hangarPrice', s.price === 0 ? 'FREE' : ('Harga: ' + s.price + ' CR'));
+  set('hangarIndex', (menuIndex + 1) + ' / ' + MENU_SHIPS.length);
+  const st = $('hangarStatus');
+  if (st) {
+    st.textContent = owned ? (menuSave.selected === s.id ? 'SELECTED' : 'OWNED') : 'LOCKED';
+    st.className = 'badge ' + (owned ? 'owned' : 'locked');
+  }
+  const buyBtn = $('btnBuyShip');
+  if (buyBtn) buyBtn.textContent = !owned ? ('BUY ('+s.price+' CR)') : (up < 3 ? ('UPGRADE ('+((up+1)*700)+' CR)') : 'MAX UPGRADE');
+  const selBtn = $('btnSelectShip');
+  if (selBtn) { selBtn.disabled = !owned; selBtn.textContent = (menuSave.selected === s.id) ? 'SELECTED' : 'SELECT'; }
+  const soundBtn = $('btnMenuSound');
+  if (soundBtn) soundBtn.textContent = soundOn ? 'Suara: ON' : 'Suara: OFF';
+  const qBtn = $('btnMenuQuality');
+  if (qBtn) qBtn.textContent = 'Kualitas: ' + (menuSave.quality || 'auto').toUpperCase();
+  set('menuPilot', player ? player.display_name : 'Guest');
+  set('menuPilotSub', player ? ('Cloud: '+(player.coins||0)+' koin') : 'Login untuk simpan cloud');
+}
+function ensureGameShipUnlocked(mapId) {
+  try {
+    if (typeof ownedShips !== 'undefined' && mapId) {
+      ownedShips.add(mapId);
+      localStorage.setItem(SHIP_OWNED_KEY, JSON.stringify([...ownedShips]));
+    }
+  } catch (_) {}
+}
+function applyMenuSelectionToGame(showMsg) {
+  const s = MENU_SHIPS[menuIndex] || MENU_SHIPS[0];
+  if (!menuSave.owned.includes(s.id)) { if(showMsg) setMsg($('hangarMsg'), 'Beli pesawat ini dulu.', true); return false; }
+  menuSave.selected = s.id;
+  saveMenuSave();
+  const mapped = (s.map && typeof SHIP_MODELS !== 'undefined' && SHIP_MODELS[s.map]) ? s.map : 'vanguard';
+  ensureGameShipUnlocked(mapped);
+  try {
+    selectedShip = mapped;
+    localStorage.setItem(SHIP_KEY, mapped);
+    if (typeof applyShipStats==='function') applyShipStats();
+    if (typeof setShipModel==='function') setShipModel(mapped);
+    if (typeof renderLoadout==='function') renderLoadout();
+  } catch (_) {}
+  syncMenuUI();
+  if (showMsg) { setMsg($('hangarMsg'), 'Pesawat dipilih: ' + s.code); setMsg($('menuMsg'), 'Pesawat aktif: ' + s.code); }
+  return true;
+}
+function buyOrUpgradeCurrentShip() {
+  const s = MENU_SHIPS[menuIndex];
+  const owned = menuSave.owned.includes(s.id);
+  if (!owned) {
+    if (menuCredits() < s.price) { setMsg($('hangarMsg'), 'Credits tidak cukup.', true); return; }
+    menuSave.credits -= s.price;
+    menuSave.owned.push(s.id);
+    saveMenuSave(); syncMenuUI();
+    setMsg($('hangarMsg'), s.code + ' berhasil dibeli!'); try{ sfx('buy'); }catch(_){}
+    return;
+  }
+  const up = Math.max(0, Math.min(3, menuSave.upgrades[s.id] || 0));
+  if (up >= 3) { setMsg($('hangarMsg'), 'Upgrade sudah maksimal.'); return; }
+  const cost = (up + 1) * 700;
+  if (menuCredits() < cost) { setMsg($('hangarMsg'), 'Credits tidak cukup untuk upgrade.', true); return; }
+  menuSave.credits -= cost;
+  menuSave.upgrades[s.id] = up + 1;
+  saveMenuSave(); syncMenuUI();
+  setMsg($('hangarMsg'), 'Upgrade level ' + (up+1) + ' berhasil.'); try{ sfx('buy'); }catch(_){}
+}
+
+/* ---- 3D hangar preview (procedural, ringan) ---- */
+function buildMenuPreviewShip(spec) {
+  try {
+    if (typeof buildShipModel === 'function' && spec && spec.map) {
+      const built = buildShipModel(spec.map);
+      if (built && built.group) {
+        const g = built.group;
+        g.rotation.y = Math.PI; // hadap kamera
+        g.position.y = 0.1;
+        const box = new THREE.Box3().setFromObject(g);
+        const size = new THREE.Vector3(); box.getSize(size);
+        const maxDim = Math.max(size.x, size.y, size.z) || 1;
+        const scale = 2.2 / maxDim;
+        g.scale.setScalar(scale);
+        return g;
+      }
+    }
+  } catch (_) {}
+  // fallback sederhana
+  const g = new THREE.Group();
+  g.add(new THREE.Mesh(new THREE.ConeGeometry(0.6,2.4,6), new THREE.MeshStandardMaterial({color:(spec&&spec.accent)||'#38e8ff'})));
+  return g;
+}
+
+function initMenu3D() {
+  if (menuPreview) return;
+  const canvas = $('menuScene');
+  if (!canvas || typeof THREE === 'undefined') return;
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: !LOW_POWER, alpha: true, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, LOW_POWER ? 1.25 : 2));
+  if (renderer.outputColorSpace !== undefined && THREE.SRGBColorSpace) renderer.outputColorSpace = THREE.SRGBColorSpace;
+  const scene = new THREE.Scene();
+  scene.fog = new THREE.FogExp2(0x050a1d, 0.012);
+  const camera = new THREE.PerspectiveCamera(55, 1, 0.1, 260);
+  camera.position.set(0, 1.8, 7.5);
+  const root = new THREE.Group(); scene.add(root);
+  scene.add(new THREE.AmbientLight(0x9fc0ff, 0.8));
+  const key = new THREE.DirectionalLight(0xffffff, 1.1); key.position.set(5,6,5); scene.add(key);
+  const rim = new THREE.PointLight(0x5ad4ff, 1.3, 40); rim.position.set(-6,2,-4); scene.add(rim);
+
+  // stars
+  const starN = LOW_POWER ? 450 : 1100;
+  const starPos = new Float32Array(starN*3);
+  for(let i=0;i<starN;i++){ starPos[i*3]=(Math.random()-.5)*140; starPos[i*3+1]=(Math.random()-.5)*90; starPos[i*3+2]=(Math.random()-.5)*140; }
+  const starGeo = new THREE.BufferGeometry(); starGeo.setAttribute('position', new THREE.BufferAttribute(starPos,3));
+  scene.add(new THREE.Points(starGeo, new THREE.PointsMaterial({color:0xd7ecff,size:0.35,transparent:true,opacity:0.9})));
+
+  // planet + ring
+  const planet = new THREE.Mesh(new THREE.SphereGeometry(9, 28, 20), new THREE.MeshStandardMaterial({color:0x2b4f9f, roughness:.9, metalness:.05, emissive:0x11224f, emissiveIntensity:.35}));
+  planet.position.set(-10,-10,-22); root.add(planet);
+  const ring = new THREE.Mesh(new THREE.RingGeometry(12,15, 64), new THREE.MeshBasicMaterial({color:0x7fb6ff, transparent:true, opacity:.18, side:THREE.DoubleSide}));
+  ring.position.copy(planet.position); ring.rotation.x = 1.2; ring.rotation.y=.4; root.add(ring);
+
+  // asteroids
+  const astGroup = new THREE.Group(); root.add(astGroup);
+  const astGeo = new THREE.IcosahedronGeometry(0.6, 0);
+  const astMat = new THREE.MeshStandardMaterial({color:0x8a93a8, roughness:1, metalness:.1});
+  const astCount = LOW_POWER ? 10 : 20;
+  for(let i=0;i<astCount;i++){ const a=new THREE.Mesh(astGeo, astMat); const r=8+Math.random()*18; const t=Math.random()*Math.PI*2; const y=(Math.random()-.5)*8; a.position.set(Math.cos(t)*r,y,Math.sin(t)*r-6); const sc=.3+Math.random()*1.1; a.scale.setScalar(sc); a.rotation.set(Math.random()*2,Math.random()*2,Math.random()*2); astGroup.add(a); }
+
+  // hangar platform
+  const pad = new THREE.Mesh(new THREE.CylinderGeometry(3.2,3.6,0.35, 40), new THREE.MeshStandardMaterial({color:0x1a2748, metalness:.7, roughness:.35}));
+  pad.position.y = -1.5; root.add(pad);
+  const padGlow = new THREE.Mesh(new THREE.RingGeometry(2.2,2.9, 60), new THREE.MeshBasicMaterial({color:0x46d9ff, transparent:true, opacity:.35, side:THREE.DoubleSide}));
+  padGlow.rotation.x = -Math.PI/2; padGlow.position.y = -1.31; root.add(padGlow);
+
+  const shipHolder = new THREE.Group(); shipHolder.position.y = -0.2; root.add(shipHolder);
+
+  menuPreview = { renderer, scene, camera, root, planet, ring, astGroup, padGlow, shipHolder, ship:null, raf:0, running:false, autoRot:true, yaw:0, targetYaw:0, pitch:0.18, targetPitch:0.18, zoom:7.2, targetZoom:7.2, dragging:false, lastX:0,lastY:0 };
+
+  function setShip() {
+    const spec = MENU_SHIPS[menuIndex] || MENU_SHIPS[0];
+    if (menuPreview.ship) {
+      shipHolder.remove(menuPreview.ship);
+      menuPreview.ship = null;
+    }
+    menuPreview.ship = buildMenuPreviewShip(spec);
+    shipHolder.add(menuPreview.ship);
+    syncMenuUI();
+  }
+  menuPreview.setShip = setShip;
+  setShip();
+
+  function resize() {
+    const w = canvas.clientWidth || 300; const h = canvas.clientHeight || 300;
+    if (w < 10 || h < 10) return;
+    renderer.setSize(w, h, false);
+    camera.aspect = w/h; camera.updateProjectionMatrix();
+  }
+  menuPreview.resize = resize;
+  resize();
+  window.addEventListener('resize', resize);
+
+  canvas.addEventListener('pointerdown', (e)=>{ menuPreview.dragging=true; menuPreview.lastX=e.clientX; menuPreview.lastY=e.clientY; menuPreview.autoRot=false; canvas.setPointerCapture?.(e.pointerId); });
+  canvas.addEventListener('pointermove', (e)=>{ if(!menuPreview.dragging) return; const dx=e.clientX-menuPreview.lastX; const dy=e.clientY-menuPreview.lastY; menuPreview.lastX=e.clientX; menuPreview.lastY=e.clientY; menuPreview.targetYaw += dx*0.008; menuPreview.targetPitch = Math.max(-0.25, Math.min(0.6, menuPreview.targetPitch + dy*0.004)); });
+  function endDrag(){ menuPreview.dragging=false; }
+  canvas.addEventListener('pointerup', endDrag); canvas.addEventListener('pointerleave', endDrag); canvas.addEventListener('pointercancel', endDrag);
+  canvas.addEventListener('wheel', (e)=>{ e.preventDefault(); menuPreview.targetZoom = Math.max(5.0, Math.min(11.0, menuPreview.targetZoom + (e.deltaY>0?0.45:-0.45))); }, {passive:false});
+  let pinchDist = null;
+  canvas.addEventListener('touchmove', (e)=>{
+    if (e.touches && e.touches.length===2) {
+      const dx=e.touches[0].clientX-e.touches[1].clientX; const dy=e.touches[0].clientY-e.touches[1].clientY;
+      const d=Math.hypot(dx,dy);
+      if (pinchDist!=null) { menuPreview.targetZoom = Math.max(5.0, Math.min(11.0, menuPreview.targetZoom + (pinchDist-d)*0.02)); }
+      pinchDist=d; e.preventDefault();
+    }
+  }, {passive:false});
+  canvas.addEventListener('touchend', ()=>{ pinchDist=null; }, {passive:true});
+}
+
+function startMenu3D() {
+  initMenu3D();
+  if (!menuPreview || menuPreview.running) return;
+  menuPreview.running = true;
+  menuPreview.resize();
+  const loop = (ts) => {
+    if (!menuPreview || !menuPreview.running) return;
+    menuPreview.raf = requestAnimationFrame(loop);
+    const p = menuPreview;
+    if (p.autoRot) p.targetYaw += 0.0045;
+    p.yaw += (p.targetYaw - p.yaw) * 0.08;
+    p.pitch += (p.targetPitch - p.pitch) * 0.08;
+    p.zoom += (p.targetZoom - p.zoom) * 0.08;
+    p.camera.position.set(Math.sin(p.yaw)*p.zoom*0.45, 1.5 + p.pitch*2.2, Math.cos(p.yaw)*p.zoom);
+    p.camera.lookAt(0, -0.1, 0);
+    p.shipHolder.rotation.y = p.yaw;
+    p.shipHolder.position.y = -0.2 + Math.sin((ts||0)*0.0016)*0.08;
+    p.padGlow.material.opacity = 0.22 + (Math.sin((ts||0)*0.002)+1)*0.08;
+    p.planet.rotation.y += 0.0006;
+    p.ring.rotation.z += 0.0004;
+    p.astGroup.rotation.y += 0.0008;
+    p.astGroup.children.forEach((a,i)=>{ a.rotation.x += 0.003 + i*0.00005; a.rotation.y += 0.004; });
+    p.renderer.render(p.scene, p.camera);
+  };
+  requestAnimationFrame(loop);
+}
+function stopMenu3D() { if (menuPreview) { menuPreview.running = false; if (menuPreview.raf) cancelAnimationFrame(menuPreview.raf); menuPreview.raf=0; } }
+function refreshMenuShip() { if (menuPreview && menuPreview.setShip) menuPreview.setShip(); else syncMenuUI(); }
+function openHangar() { showMenuCard('menuHangar'); syncMenuUI(); refreshMenuShip(); }
+
+function bindMenuUI() {
+  if (window.__menuBound) return; window.__menuBound = true;
+  const on = (id, fn) => { const el=$(id); if(el) el.addEventListener('click', fn); };
+  on('btnMenuPlay', () => {
+    if (player) { showPanel('lobbyPanel'); try { renderLoadout(); renderShop(); } catch(_){} }
+    else { showPanel('authPanel'); }
+  });
+  on('btnMenuHangar', () => { openHangar(); setMsg($('menuMsg'),''); });
+  on('btnMenuSettings', () => { showMenuCard('menuSettings'); syncMenuUI(); });
+  on('btnMenuCredits', () => { showMenuCard('menuCreditsBox'); });
+  on('btnMenuExit', () => { setMsg($('menuMsg'), 'Terima kasih sudah bermain SPICE FIGHTER. Kamu bisa menutup tab ini.'); try { window.close(); } catch(_){} });
+  on('btnSettingsBack', () => showMenuCard('menuHome'));
+  on('btnCreditsBack', () => showMenuCard('menuHome'));
+  on('btnHangarBack', () => showMenuCard('menuHome'));
+  on('btnPrevShip', () => { menuIndex = (menuIndex - 1 + MENU_SHIPS.length) % MENU_SHIPS.length; refreshMenuShip(); setMsg($('hangarMsg'),''); });
+  on('btnNextShip', () => { menuIndex = (menuIndex + 1) % MENU_SHIPS.length; refreshMenuShip(); setMsg($('hangarMsg'),''); });
+  on('btnRotateShip', () => { if(menuPreview){ menuPreview.autoRot = !menuPreview.autoRot; setMsg($('hangarMsg'), menuPreview.autoRot ? 'Auto-rotate ON.' : 'Auto-rotate OFF. Geser untuk putar manual.'); } });
+  on('btnZoomShip', () => { if(menuPreview){ menuPreview.targetZoom = menuPreview.targetZoom < 7 ? 8.8 : 5.8; } });
+  on('btnSelectShip', () => { applyMenuSelectionToGame(true); });
+  on('btnBuyShip', () => buyOrUpgradeCurrentShip());
+  on('btnMenuSound', () => { try { toggleSound(); } catch(_){} syncMenuUI(); });
+  on('btnMenuQuality', () => {
+    const order = ['auto','low','high'];
+    const cur = menuSave.quality || 'auto';
+    menuSave.quality = order[(order.indexOf(cur)+1)%order.length];
+    saveMenuSave(); syncMenuUI();
+    setMsg($('menuMsg'), 'Kualitas: ' + menuSave.quality.toUpperCase() + '. (AUTO disarankan untuk HP).');
+  });
+  // Start at selected ship
+  menuIndex = menuIndexOf(menuSave.selected);
+  syncMenuUI();
+}
+
 /* ===================== INIT ===================== */
 (function bindWakePill() {
   const pill = $('conn');
@@ -3388,7 +3784,7 @@ document.addEventListener('fullscreenchange', resizeScene);
       await checkConnection();
       await restorePlayer();
     } else {
-      pill.textContent = '● Server offline';
+      pill.textContent = 'â— Server offline';
       pill.className = 'pill err';
     }
   });
@@ -3397,12 +3793,16 @@ document.addEventListener('fullscreenchange', resizeScene);
   $('btnSound').textContent = soundOn ? '🔊 Suara' : '🔇 Bisu';
   updateAdminVisibility();
   renderLoadout();
+  if (typeof bindMenuUI === 'function') bindMenuUI();
+  if (typeof syncMenuUI === 'function') syncMenuUI();
+  showPanel('menuPanel');
+  if (typeof showMenuCard === 'function') showMenuCard('menuHome');
   syncMeshes(0);
   drawMinimap();
   await ensureBackendWait();
   await checkConnection();
   await restorePlayer();
-  if (!player) showPanel('authPanel');
+  // Tetap di main menu saat awal; user pilih PLAY/HANGAR.
 })();
 </script>
 <script>
@@ -3416,3 +3816,4 @@ document.addEventListener('fullscreenchange', resizeScene);
 </script>
 </body>
 </html>
+
