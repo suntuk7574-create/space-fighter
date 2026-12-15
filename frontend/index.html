@@ -1455,10 +1455,20 @@ async function renderShop() {
 /* ===================== LEADERBOARD ===================== */
 async function renderBoard() {
   try {
-    const rows = await api('/api/leaderboard?limit=10');
-    $('boardList').innerHTML = rows.length
+    const rows = await api('/api/leaderboard?limit=100');
+    // Aman: tampilkan 1 entri terbaik per akun (jaga-jaga kalau backend lama masih kirim duplikat).
+    const best = [];
+    const seen = new Set();
+    for (const r of (rows || [])) {
+      const key = (r && (r.player_id ?? r.username ?? r.display_name)) ?? '';
+      if (seen.has(String(key))) continue;
+      seen.add(String(key));
+      best.push(r);
+      if (best.length >= 100) break;
+    }
+    $('boardList').innerHTML = best.length
       ? '<table><thead><tr><th>#</th><th>Pilot</th><th>Skor</th><th>Sektor</th><th>Kill</th></tr></thead><tbody>' +
-        rows.map(r => `<tr><td class="rank">${r.rank}</td><td>${r.display_name}</td><td>${r.score}</td><td>${r.wave}</td><td>${r.enemies_killed}</td></tr>`).join('') +
+        best.map((r, i) => `<tr><td class="rank">${i + 1}</td><td>${esc(r.display_name || r.username || 'Pilot')}</td><td>${r.score}</td><td>${r.wave}</td><td>${r.enemies_killed}</td></tr>`).join('') +
         '</tbody></table>'
       : '<div class="empty">Belum ada skor. Jadi yang pertama!</div>';
   } catch (e) { $('boardList').innerHTML = '<div class="empty">' + e.message + '</div>'; }

@@ -516,7 +516,8 @@ def finish_game(
 # ---------- LEADERBOARD & HISTORY ----------
 
 @app.get("/api/leaderboard", response_model=List[schemas.LeaderboardEntry])
-def leaderboard(limit: int = Query(10, ge=1, le=100), db: Session = Depends(get_db)):
+def leaderboard(limit: int = Query(100, ge=1, le=100), db: Session = Depends(get_db)):
+    # Ambil skor valid terbaik per pemain (1 akun = 1 entri) agar nama tidak dobel.
     rows = (
         db.query(models.Score, models.Player)
         .join(models.Player, models.Score.player_id == models.Player.id)
@@ -524,10 +525,18 @@ def leaderboard(limit: int = Query(10, ge=1, le=100), db: Session = Depends(get_
             models.Score.validated.is_(True),
             models.Player.is_blocked.is_(False),
         )
-        .order_by(desc(models.Score.score), models.Score.created_at)
-        .limit(limit)
+        .order_by(desc(models.Score.score), desc(models.Score.wave), desc(models.Score.enemies_killed), models.Score.created_at)
         .all()
     )
+    best = []
+    seen = set()
+    for entry, player in rows:
+        if player.id in seen:
+            continue
+        seen.add(player.id)
+        best.append((entry, player))
+        if len(best) >= limit:
+            break
     return [
         schemas.LeaderboardEntry(
             rank=index + 1,
@@ -539,7 +548,7 @@ def leaderboard(limit: int = Query(10, ge=1, le=100), db: Session = Depends(get_
             enemies_killed=entry.enemies_killed,
             created_at=entry.created_at,
         )
-        for index, (entry, player) in enumerate(rows)
+        for index, (entry, player) in enumerate(best)
     ]
 
 
