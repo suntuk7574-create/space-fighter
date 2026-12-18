@@ -864,8 +864,13 @@ $('apiUrl').addEventListener('change', e => {
 });
 
 let player = null;
+const ADMIN_FALLBACK_COINS = 1000000000;
+function walletCoins(p) {
+  const n = Math.max(0, Math.floor(Number(p && p.coins) || 0));
+  return p && p.is_admin ? Math.max(n, ADMIN_FALLBACK_COINS) : n;
+}
 function formatCoins(n) { return Math.max(0, Math.floor(Number(n) || 0)).toLocaleString('id-ID'); }
-function coinLabel(p, suffix) { suffix = suffix || ' koin'; return formatCoins(p && p.coins) + suffix; }
+function coinLabel(p, suffix) { suffix = suffix || ' koin'; return formatCoins(walletCoins(p)) + suffix; }
 let inventory = [];
 let equip = new Set();
 let session = null;
@@ -1041,7 +1046,7 @@ function showPanel(id) {
 function updateHero() {
   const name = $('heroPlayer'), coin = $('heroCoins'), shopCoin = $('shopCoins'), seed = $('heroSeed');
   if (name) name.textContent = player ? player.display_name : 'Pilot';
-  const coins = player ? (player.coins || 0) : 0;
+  const coins = player ? walletCoins(player) : 0;
   if (coin) coin.textContent = coinLabel(player);
   if (shopCoin) shopCoin.textContent = formatCoins(coins);
   if (seed) seed.textContent = 'Seed ' + new Date().toISOString().slice(0, 10);
@@ -1457,7 +1462,7 @@ async function renderShop() {
           setMsg($('shopMsg'), shipId ? `${SHIP_MODELS[shipId].name} berhasil dibeli dan dipakai!` : res.message);
         } catch (e) {
           const shipId = btn.dataset.ship;
-          if (player.is_admin && shipId && /tidak ditemukan|404|not found/i.test(e.message || '')) {
+          if (player.is_admin && shipId && /tidak ditemukan|404|not found|koin tidak cukup/i.test(e.message || '')) {
             unlockShip(shipId);
             selectShip(shipId);
             setMsg($('shopMsg'), `${SHIP_MODELS[shipId].name} aktif di perangkat ini. Redeploy backend supaya tercatat di server.`);

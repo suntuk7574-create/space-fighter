@@ -1,7 +1,7 @@
 ﻿/* Service worker PWA Space Fighter.
    Hanya menyimpan file tampilan (shell). Request /api, /health, /docs, dan
    /openapi.json sengaja tidak di-cache supaya skor/leaderboard selalu baru. */
-const CACHE = 'space-fighter-shell-v15';
+const CACHE = 'space-fighter-shell-v16';
 
 const SHELL = [
   './',
