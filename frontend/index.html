@@ -1409,9 +1409,10 @@ function renderEquip() {
 async function renderShop() {
   try {
     updateHero();
-    const allItems = await api('/api/items');
-    const shipItems = new Map(allItems.filter(it => it.code.startsWith('ship_')).map(it => [it.code, it]));
-    const items = allItems.filter(it => !it.code.startsWith('ship_'));
+    let allItems = [];
+    try { allItems = await api('/api/items'); } catch (_) { allItems = []; }
+    const shipItems = new Map((allItems || []).filter(it => it.code.startsWith('ship_')).map(it => [it.code, it]));
+    const items = (allItems || []).filter(it => !it.code.startsWith('ship_'));
 
     const ships = Object.entries(SHIP_MODELS).filter(([, m]) => m.shopCode);
     $('shipShop').innerHTML = ships.map(([id, m]) => {
@@ -1451,12 +1452,26 @@ async function renderShop() {
         if (!player) return setMsg($('shopMsg'), 'Login dulu ya.', true);
         const shipId = btn.dataset.ship;
         const isAdmin = !!(player && (player.is_admin || String(player.username||'').toLowerCase() === 'admin'));
+
+        // Admin: aktifkan langsung di lokal supaya selalu bisa dipakai walau backend lama/tidur.
+        if (isAdmin && shipId) {
+          unlockShip(shipId);
+          selectShip(shipId);
+          player.is_admin = true;
+          player.coins = Math.max(Number(player.coins) || 0, ADMIN_FALLBACK_COINS);
+          $('playerInfo').textContent = `${player.display_name} • ${coinLabel(player)}`;
+          updateHero();
+          try { await renderShop(); } catch(_){}
+          setMsg($('shopMsg'), `${SHIP_MODELS[shipId].name} berhasil dibeli dan dipakai!`);
+          // Coba simpan ke server di belakang layar (boleh gagal kalau backend belum redeploy).
+          try { await api(`/api/players/${player.id}/items/${btn.dataset.buy}/buy`, { method: 'POST' }); } catch(_){}
+          try { player = await api('/api/players/' + player.id); if (isAdmin) player.is_admin = true; updateHero(); } catch(_){}
+          return;
+        }
+
         try {
           const res = await api(`/api/players/${player.id}/items/${btn.dataset.buy}/buy`, { method: 'POST' });
-          if (shipId) {
-            unlockShip(shipId);
-            selectShip(shipId);
-          }
+          if (shipId) { unlockShip(shipId); selectShip(shipId); }
           player = await api('/api/players/' + player.id);
           if (isAdmin) player.is_admin = true;
           $('playerInfo').textContent = `${player.display_name} • ${coinLabel(player)}`;
@@ -1464,17 +1479,6 @@ async function renderShop() {
           if (shipId) { try { await renderShop(); } catch(_){} }
           setMsg($('shopMsg'), shipId ? `${SHIP_MODELS[shipId].name} berhasil dibeli dan dipakai!` : res.message);
         } catch (e) {
-          if (isAdmin && shipId) {
-            unlockShip(shipId);
-            selectShip(shipId);
-            player.is_admin = true;
-            player.coins = Math.max(Number(player.coins) || 0, ADMIN_FALLBACK_COINS);
-            $('playerInfo').textContent = `${player.display_name} • ${coinLabel(player)}`;
-            updateHero();
-            try { await renderShop(); } catch(_){}
-            setMsg($('shopMsg'), `${SHIP_MODELS[shipId].name} aktif! (mode admin lokal; redeploy backend SnapDeploy supaya tersimpan permanen).`);
-            return;
-          }
           if (isAdmin && !shipId) {
             player.is_admin = true;
             player.coins = Math.max(Number(player.coins) || 0, ADMIN_FALLBACK_COINS);
