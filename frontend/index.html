@@ -280,6 +280,7 @@
   .fx-float.hit { font-size: 11px; color: #ffb347; }
   .fx-float.combo { font-size: 18px; color: var(--pink); }
   .fx-float.pickup { font-size: 14px; color: var(--cyan); }
+.fx-float.coin { font-size: 15px; color: #ffd166; }
   .fx-float.hurt { font-size: 18px; color: var(--red); }
   .fx-float.wave { font-size: 19px; color: #fff; letter-spacing: 2px; left: 50% !important; top: 24% !important; }
   @keyframes floatPop {
@@ -863,9 +864,12 @@ $('apiUrl').addEventListener('change', e => {
 });
 
 let player = null;
+function isAdminPlayer() { return !!(player && player.is_admin); }
+function coinLabel(p, suffix) { suffix = suffix || ' koin'; return (p && p.is_admin) ? '∞' + suffix : (((p && p.coins) || 0) + suffix); }
 let inventory = [];
 let equip = new Set();
 let session = null;
+let menuPlayIntent = false;
 
 let backendWait = null;
 function ensureBackendWait(maxMs = 180000) {
@@ -1031,15 +1035,15 @@ function showPanel(id) {
   ['menuPanel','authPanel','lobbyPanel','gamePanel','shopPanel','boardPanel','adminPanel'].forEach(p => { const el=$(p); if (el) el.classList.add('hidden'); });
   if (id) $(id).classList.remove('hidden');
   document.querySelectorAll('[data-go]').forEach(b => b.classList.toggle('active', b.dataset.go === id));
-  if (id === 'menuPanel') { if (typeof startMenu3D==='function') startMenu3D(); setTimeout(()=>{ try{ if(menuPreview&&menuPreview.resize) menuPreview.resize(); }catch(_){} }, 50); }
+  if (id === 'menuPanel') { if (typeof startMenu3D==='function') startMenu3D(); setTimeout(()=>{ try{ if(menuPreview&&menuPreview.resize) menuPreview.resize(); }catch(_){} }, 60); }
   else { if (typeof stopMenu3D==='function') stopMenu3D(); }
 }
 function updateHero() {
   const name = $('heroPlayer'), coin = $('heroCoins'), shopCoin = $('shopCoins'), seed = $('heroSeed');
   if (name) name.textContent = player ? player.display_name : 'Pilot';
   const coins = player ? (player.coins || 0) : 0;
-  if (coin) coin.textContent = coins + ' koin';
-  if (shopCoin) shopCoin.textContent = coins;
+  if (coin) coin.textContent = coinLabel(player);
+  if (shopCoin) shopCoin.textContent = isAdminPlayer() ? '∞' : coins;
   if (seed) seed.textContent = 'Seed ' + new Date().toISOString().slice(0, 10);
 }
 document.querySelectorAll('[data-go]').forEach(b => {
@@ -1322,17 +1326,22 @@ async function doMakeRecoveryCode() {
 $('btnMakeCode').addEventListener('click', doMakeRecoveryCode);
 
 async function afterLogin() {
-  $('playerInfo').textContent = `${player.display_name} • ${player.coins} koin`;
+  $('playerInfo').textContent = `${player.display_name} • ${coinLabel(player)}`;
   updateHero();
   if (typeof syncMenuUI==='function') syncMenuUI();
   $('blockedOverlay').classList.add('hidden');
   updateAdminVisibility();
   if (player.is_blocked) { showBlocked(); return; }
   await refreshInventory();
-  // Tetap di main menu setelah login/restore; user tekan PLAY untuk masuk lobby.
   if (typeof running !== 'undefined' && running) return;
-  showPanel('menuPanel');
-  if (typeof showMenuCard==='function') showMenuCard('menuHome');
+  if (menuPlayIntent) {
+    menuPlayIntent = false;
+    showPanel('lobbyPanel');
+    try { renderLoadout(); renderShop(); } catch(_){}
+  } else {
+    showPanel('menuPanel');
+    if (typeof showMenuCard==='function') showMenuCard('menuHome');
+  }
 }
 let restoringPlayer = null;
 function restorePlayer() {
@@ -1411,7 +1420,7 @@ async function renderShop() {
           <div>
             <b style="color:${m.accent}">${m.name}</b> <span class="tag hot">${rarity}</span><br>
             <span>${m.desc}</span><br>
-            <small>${owned ? 'âœ“ Sudah kamu miliki' : 'ðŸª™ ' + price + ' koin'}</small>
+            <small>${owned ? 'âœ“ Sudah kamu miliki' : (isAdminPlayer() ? 'GRATIS (Admin)' : 'ðŸª™ ' + price + ' koin')}</small>
           </div>
           ${owned
             ? `<button class="small secondary" data-select-ship="${id}">${id === selectedShip ? 'Dipakai' : 'Pakai'}</button>`
@@ -1428,7 +1437,7 @@ async function renderShop() {
 
     $('shopList').innerHTML = items.map(it => `
       <div class="item">
-        <div><b>${it.name}</b><br><span>${it.description}</span><small>${it.price} koin</small></div>
+        <div><b>${it.name}</b><br><span>${it.description}</span><small>${isAdminPlayer() ? 'GRATIS (Admin)' : (it.price + ' koin')}</small></div>
         <button class="small" data-buy="${it.code}">Beli</button>
       </div>`).join('');
 
@@ -1443,7 +1452,7 @@ async function renderShop() {
             selectShip(shipId);
           }
           player = await api('/api/players/' + player.id);
-          $('playerInfo').textContent = `${player.display_name} Â· ${player.coins} koin Â· âš™ï¸`;
+            $('playerInfo').textContent = `${player.display_name} • ${coinLabel(player)}`;
           await refreshInventory();
           setMsg($('shopMsg'), shipId ? `${SHIP_MODELS[shipId].name} berhasil dibeli dan dipakai!` : res.message);
         } catch (e) { setMsg($('shopMsg'), e.message, true); }
@@ -1477,7 +1486,7 @@ $('btnLobby').addEventListener('click', () => player ? showPanel('lobbyPanel') :
 $('btnShop').addEventListener('click', () => { showPanel('shopPanel'); renderShop(); });
 $('btnBoard').addEventListener('click', () => { showPanel('boardPanel'); renderBoard(); });
 const btnMenuTop = $('btnMainMenu');
-if (btnMenuTop) btnMenuTop.addEventListener('click', () => { showPanel('menuPanel'); if(typeof showMenuCard==='function') showMenuCard('menuHome'); if(typeof syncMenuUI==='function') syncMenuUI(); });
+if (btnMenuTop) btnMenuTop.addEventListener('click', () => { menuPlayIntent = false; showPanel('menuPanel'); if(typeof showMenuCard==='function') showMenuCard('menuHome'); if(typeof syncMenuUI==='function') syncMenuUI(); });
 
 /* ===================== ADMIN (akun tunggal, butuh token) ===================== */
 const ADMIN_TOKEN_KEY = 'sf_admin_token';
@@ -1644,7 +1653,7 @@ function renderAdminTable(tab, rows) {
 /* ===================== LOGIKA GAME (2D, dirender 3D) ===================== */
 const W = 960, H = 600;
 let running = false, paused = false, over = false;
-let score = 0, wave = 1, lives = 3, fuel = 100, combo = 0, maxCombo = 0, kills = 0;
+let score = 0, wave = 1, lives = 3, fuel = 100, combo = 0, maxCombo = 0, kills = 0, bossKills = 0;
 let bullets = [], enemies = [], drops = [], particles = [], asteroids = [];
 let fuelWarn = 0, lastHudFuel = -1, endReason = '';
 let asteroidTimer = 4;
@@ -1682,7 +1691,8 @@ const SHIP_MODELS = {
   crimson:  { name: 'CRIMSON',  icon: 'ðŸ”´', accent: '#ff4d5e', color: 0xff4d5e, desc: 'Interceptor merah Â· lincah', speed: 360, scale: .92, hitbox: .92, dmgMult: 1.3, fireScale: 1.1, price: 700, shopCode: 'ship_crimson' },
   azure:    { name: 'AZURE',    icon: 'ðŸ”µ', accent: '#3b82f6', color: 0x3b82f6, desc: 'Fighter biru elektrik Â· stabil', speed: 350, scale: 1, hitbox: 1, dmgMult: 1.2, fireScale: 1.05, price: 700, shopCode: 'ship_azure' },
   solar:    { name: 'SOLAR',    icon: 'ðŸŸ¡', accent: '#ffe066', color: 0xffe066, desc: 'Pesawat kuning surya Â· damage Ã—1.5', speed: 335, scale: 1.1, hitbox: 1.05, dmgMult: 1.5, fireScale: 1.2, price: 900, shopCode: 'ship_solar' },
-  rose:     { name: 'ROSE',     icon: 'ðŸŒ¸', accent: '#ff7bd5', color: 0xff7bd5, desc: 'Fighter pink neon Â· ringan', speed: 400, scale: .8, hitbox: .8, dmgMult: 1.25, fireScale: 1.1, price: 800, shopCode: 'ship_rose' }
+  rose:     { name: 'ROSE',     icon: 'ðŸŒ¸', accent: '#ff7bd5', color: 0xff7bd5, desc: 'Fighter pink neon Â· ringan', speed: 400, scale: .8, hitbox: .8, dmgMult: 1.25, fireScale: 1.1, price: 800, shopCode: 'ship_rose' },
+  juggernaut: { name: 'JUGGERNAUT', icon: '🐲', accent: '#22ff77', color: 0xff2d2d, hullColor: 0xff2d2d, trimColor: 0x22ff77, desc: 'Merah-hijau · ukuran 150% · 10 peluru · damage ×4', speed: 300, scale: 1.5, hitbox: 1.35, dmgMult: 4, fireScale: 1.6, shots: 10, price: 2000, shopCode: 'ship_juggernaut' }
 };
 let ownedShips = new Set([
   ...FREE_SHIPS,
@@ -1725,7 +1735,7 @@ function statBar(label, value, max, text) {
 }
 function renderLoadoutSummary() {
   const m = SHIP_MODELS[selectedShip], w = WEAPONS[selectedWeapon];
-  const dmg = w.dmg * m.dmgMult, rate = w.shots / w.cd;
+  const dmg = w.dmg * m.dmgMult, shots = m.shots || w.shots, rate = shots / w.cd;
   const gears = equip.size
     ? [...equip].map(c => (inventory.find(i => i.item_code === c) || {}).name || c).join(' Â· ')
     : 'Tidak ada item dipakai';
@@ -1843,7 +1853,7 @@ function spawnWave() {
 }
 
 function resetGame() {
-  score = 0; wave = 1; combo = 0; maxCombo = 0; kills = 0;
+  score = 0; wave = 1; combo = 0; maxCombo = 0; kills = 0; bossKills = 0;
   lives = 3 + (session.shield_active ? 1 : 0);
   fuel = 100; fuelWarn = 0; lastHudFuel = -1; endReason = '';
   asteroidTimer = 1.4;
@@ -2019,10 +2029,11 @@ function fireWeapon() {
   const dmg = w.dmg * (stats.dmgMult || 1) * surge;
   // Sedikit lebih besar biar bola api lebih kelihatan, tapi tidak sampai memenuhi layar.
   const fireScale = (stats.fireScale || 1) * (surge > 1 ? 1.18 : 1) * 1.12;
-  for (let s = 0; s < w.shots; s++) {
-    const t = w.shots === 1 ? 0 : (s / (w.shots - 1) - .5);
-    const side = w.shots === 2 ? (s ? 1 : -1)
-      : w.shots > 2 ? (s % 2 ? 1 : -1)
+  const shots = stats.shots || w.shots;
+  for (let s = 0; s < shots; s++) {
+    const t = shots === 1 ? 0 : (s / (shots - 1) - .5);
+    const side = shots === 2 ? (s ? 1 : -1)
+      : shots > 2 ? (s % 2 ? 1 : -1)
       : (firingSide = -firingSide);
     const gun = getWingGun(side);
     if (gun) {
@@ -2051,6 +2062,7 @@ function killEnemy(index) {
   combo++;
   maxCombo = Math.max(maxCombo, combo);
   kills++;
+  if (e.type === 'boss') bossKills++;
   const base = (ENEMY_INFO[e.type] || ENEMY_INFO.scout).score;
   const gained = base + wave * 5 + combo * 10;
   score += gained;
@@ -2061,6 +2073,10 @@ function killEnemy(index) {
   const fuelGot = Math.round(fuel - fuelBefore);
   if (fuelGot > 0) { floatText('â›½ +' + fuelGot, e.x, e.y + 20, 'pickup'); pulseHud('hudFuel'); }
   if (fuel > 40) fuelWarn = 0;
+  if (e.type === 'boss') {
+    floatText('+20 KOIN', e.x, e.y + 38, 'coin');
+    showToast('🪙 +20 koin (boss)!', '#ffd166');
+  }
   // Hadiah bensin dari kecoa/alien: kadang menjatuhkan tabung â›½, boss selalu.
   if (e.type === 'boss' || Math.random() < .25) {
     const fd = { x: e.x + 16, y: e.y, w: 22, h: 22, type: 'fuel', mesh: null };
@@ -2809,14 +2825,17 @@ function buildShipModel(id) {
   const g = new THREE.Group();
   const info = SHIP_MODELS[id] || SHIP_MODELS.vanguard;
   const colorShip = ['crimson', 'azure', 'solar', 'rose'].includes(id);
+  const twoTone = id === 'juggernaut';
+  const hullColor = twoTone && info.hullColor ? info.hullColor : info.color;
+  const trimColor = twoTone && info.trimColor ? info.trimColor : info.color;
   const hull = new THREE.MeshStandardMaterial({
-    color: colorShip ? info.color : 0x0d2b52,
+    color: twoTone ? hullColor : (colorShip ? info.color : 0x0d2b52),
     metalness: .88, roughness: .2,
-    emissive: info.color, emissiveIntensity: colorShip ? .32 : .48
+    emissive: trimColor, emissiveIntensity: twoTone ? .42 : (colorShip ? .32 : .48)
   });
   const trim = new THREE.MeshStandardMaterial({
-    color: info.color, metalness: .7, roughness: .26,
-    emissive: info.color, emissiveIntensity: .95
+    color: trimColor, metalness: .7, roughness: .26,
+    emissive: trimColor, emissiveIntensity: .95
   });
   const canopy = new THREE.MeshStandardMaterial({
     color: 0xbff6ff, metalness: .25, roughness: .08,
@@ -2951,6 +2970,38 @@ function buildShipModel(id) {
     glass.position.set(0, .42, -.7);
     g.add(glass);
     engine = addEngines(g, [-1.5, -.5, .5, 1.5], .6, info.color);
+  } else if (id === 'juggernaut') {
+    /* Merah-hijau, bodi besar, empat mesin, 10 peluru, damage ×4. */
+    const body = new THREE.Mesh(new THREE.BoxGeometry(2.4, .7, 4.4), hull);
+    g.add(body);
+    const nose = new THREE.Mesh(new THREE.ConeGeometry(1.15, 2.3, 4), trim);
+    nose.rotation.x = -Math.PI / 2;
+    nose.position.z = -2.9;
+    g.add(nose);
+    [-1, 1].forEach(side => {
+      const wing = new THREE.Mesh(new THREE.BoxGeometry(3.4, .34, 2.4), trim);
+      wing.position.set(side * 2.4, -.08, .9);
+      wing.rotation.y = side * .16;
+      wing.rotation.z = side * .16;
+      g.add(trackPart(wing, wings));
+      const pod = new THREE.Mesh(new THREE.CylinderGeometry(.42, .55, 2.9, 8), hull);
+      pod.rotation.x = Math.PI / 2;
+      pod.position.set(side * 3.7, -.05, .5);
+      g.add(trackPart(pod, fins));
+      const fin = new THREE.Mesh(new THREE.ConeGeometry(.55, 2, 4), trim);
+      fin.position.set(side * 3.6, .38, 1.55);
+      fin.rotation.z = side * -.35;
+      g.add(trackPart(fin, fins));
+    });
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(1.05, .1, 6, 28), trim);
+    ring.rotation.x = Math.PI / 2;
+    ring.position.z = .2;
+    g.add(ring);
+    glass = new THREE.Mesh(new THREE.SphereGeometry(.7, 12, 8), canopy);
+    glass.scale.set(1, .45, 1.75);
+    glass.position.set(0, .48, -.85);
+    g.add(glass);
+    engine = addEngines(g, [-1.7, -.6, .6, 1.7], .66, trimColor);
   } else if (colorShip) {
     /* Variasi warna: merah, biru, kuning, dan pink langsung terlihat. */
     const body = new THREE.Mesh(new THREE.ConeGeometry(.82, 3.7, 5), hull);
@@ -3363,7 +3414,7 @@ function loop(ts) {
 
 /* ===================== START / FINISH ===================== */
 $('btnStart').addEventListener('click', async () => {
-  if (!player) return showPanel('authPanel');
+  if (!player) { showPanel('authPanel'); return; }
   if (player.is_blocked) return showBlocked();
   setMsg($('lobbyMsg'), 'Menyiapkan sesi...');
   try {
@@ -3392,11 +3443,12 @@ async function finishRun() {
       method: 'POST',
       body: JSON.stringify({
         score, wave, enemies_killed: kills,
-        max_combo: maxCombo, duration_seconds: duration
+        max_combo: maxCombo, duration_seconds: duration,
+        boss_kills: bossKills
       })
     });
     player = await api('/api/players/' + player.id);
-    $('playerInfo').textContent = `${player.display_name} Â· ${player.coins} koin Â· âš™ï¸`;
+      $('playerInfo').textContent = `${player.display_name} • ${coinLabel(player)}`;
     showResult(res);
   } catch (e) {
     showResult({ valid: false, reason: e.message, score, rank: null, coins_earned: 0 });
@@ -3410,6 +3462,7 @@ function showResult(res) {
   $('resultText').innerHTML =
     `Sektor <b>${wave}</b> Â· Kill <b>${kills}</b> Â· Combo maks <b>${maxCombo}</b><br>` +
     (res.valid ? `Peringkat #${res.rank} Â· +${res.coins_earned} koin` : res.reason) +
+    (bossKills ? `<br><span style="color:#ffd166">🪙 ${bossKills} boss = +${bossKills * 20} koin</span>` : '') +
     (endReason === 'fuel' ? '<br><span style="color:#ffd166">â›½ Bensin habis â€” kalahkan musuh untuk isi ulang.</span>'
       : endReason === 'rock' ? '<br><span style="color:#ff9f43">â˜„ï¸ Ditabrak batu luar angkasa.</span>' : '');
   $('overlay').classList.remove('hidden');
@@ -3422,8 +3475,10 @@ $('btnAgain').addEventListener('click', async () => {
 });
 $('btnMenu').addEventListener('click', () => {
   running = false;
+  stopAmbient();
   $('overlay').classList.add('hidden');
-  showPanel('lobbyPanel');
+  showPanel('menuPanel');
+  if (typeof showMenuCard==='function') showMenuCard('menuHome');
 });
 
 /* ===================== INPUT ===================== */
@@ -3501,7 +3556,8 @@ const MENU_SHIPS = [
   { id:'sf05', code:'SF-05 STRIKER',   cls:'Assault',     price:1800, speed:66, armor:58, damage:88, fire:62, special:'Heavy Shot',      map:'nova',     accent:'#ffd166' },
   { id:'sf06', code:'SF-06 TEMPEST',   cls:'Scout',       price:2200, speed:86, armor:34, damage:52, fire:90, special:'Radar Burst',     map:'raptor',   accent:'#ff9f43' },
   { id:'sf07', code:'SF-07 AEGIS',     cls:'Defender',    price:2600, speed:60, armor:84, damage:64, fire:56, special:'Energy Shield',   map:'azure',    accent:'#3b82f6' },
-  { id:'sf08', code:'SF-08 DESTROYER', cls:'Elite',       price:3200, speed:74, armor:78, damage:95, fire:76, special:'Plasma Burst',    map:'crimson',  accent:'#ff4d5e' }
+  { id:'sf08', code:'SF-08 DESTROYER', cls:'Elite',       price:3200, speed:74, armor:78, damage:95, fire:76, special:'Plasma Burst',    map:'crimson',  accent:'#ff4d5e' },
+  { id:'sf09', code:'SF-09 JUGGERNAUT', cls:'Juggernaut', price:2000, speed:70, armor:90, damage:99, fire:88, special:'10-Shot Overdrive', map:'juggernaut', accent:'#22ff77' }
 ];
 function loadMenuSave() {
   try {
@@ -3559,7 +3615,7 @@ function syncMenuUI() {
   const qBtn = $('btnMenuQuality');
   if (qBtn) qBtn.textContent = 'Kualitas: ' + (menuSave.quality || 'auto').toUpperCase();
   set('menuPilot', player ? player.display_name : 'Guest');
-  set('menuPilotSub', player ? ('Cloud: '+(player.coins||0)+' koin') : 'Login untuk simpan cloud');
+  set('menuPilotSub', player ? ('Cloud: '+coinLabel(player)) : 'Login untuk simpan cloud');
 }
 function ensureGameShipUnlocked(mapId) {
   try {
@@ -3752,8 +3808,8 @@ function bindMenuUI() {
   if (window.__menuBound) return; window.__menuBound = true;
   const on = (id, fn) => { const el=$(id); if(el) el.addEventListener('click', fn); };
   on('btnMenuPlay', () => {
-    if (player) { showPanel('lobbyPanel'); try { renderLoadout(); renderShop(); } catch(_){} }
-    else { showPanel('authPanel'); }
+    if (player) { menuPlayIntent = false; showPanel('lobbyPanel'); try { renderLoadout(); renderShop(); syncMenuUI(); } catch(_){} }
+    else { menuPlayIntent = true; showPanel('authPanel'); setMsg($('authMsg'), 'Masuk dulu untuk mulai main.'); }
   });
   on('btnMenuHangar', () => { openHangar(); setMsg($('menuMsg'),''); });
   on('btnMenuSettings', () => { showMenuCard('menuSettings'); syncMenuUI(); });

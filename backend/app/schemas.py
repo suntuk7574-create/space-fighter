@@ -98,6 +98,7 @@ class FinishIn(BaseModel):
     enemies_killed: int = Field(ge=0)
     max_combo: int = Field(ge=0)
     duration_seconds: int = Field(ge=0)
+    boss_kills: int = Field(0, ge=0)
 
 
 class FinishOut(BaseModel):

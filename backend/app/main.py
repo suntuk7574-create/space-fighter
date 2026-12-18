@@ -98,6 +98,12 @@ SEED_ITEMS = [
         "description": "Fighter pink neon. Ringan dan lincah.",
         "price": 800,
     },
+    {
+        "code": "ship_juggernaut",
+        "name": "JUGGERNAUT (Pesawat)",
+        "description": "Merah-hijau, ukuran 150%, 10 peluru, damage ×4. Paling mahal.",
+        "price": 2000,
+    },
 ]
 
 # Akun admin tunggal. Bisa diganti lewat environment variable tanpa edit kode.
@@ -372,10 +378,10 @@ def buy_item(player_id: int, item_code: str, db: Session = Depends(get_db)):
     item = db.query(models.Item).filter_by(code=item_code).first()
     if not item:
         raise HTTPException(status_code=404, detail="Item tidak ditemukan.")
-    if player.coins < item.price:
-        raise HTTPException(status_code=400, detail="Koin tidak cukup.")
-
-    player.coins -= item.price
+    if not player.is_admin:
+        if player.coins < item.price:
+            raise HTTPException(status_code=400, detail="Koin tidak cukup.")
+        player.coins -= item.price
     stock = (
         db.query(models.PlayerItem)
         .filter_by(player_id=player_id, item_code=item_code)
@@ -390,7 +396,8 @@ def buy_item(player_id: int, item_code: str, db: Session = Depends(get_db)):
             )
         )
     db.commit()
-    return {"message": f"Berhasil membeli {item.name}."}
+    note = " (gratis, admin)" if player.is_admin else ""
+    return {"message": f"Berhasil membeli {item.name}{note}."}
 
 
 # ---------- GAME SESSION ----------
@@ -477,7 +484,7 @@ def finish_game(
     coins_earned = 0
     rank = None
     if valid:
-        coins_earned = payload.score // 100 + payload.wave * 5
+        coins_earned = payload.score // 100 + payload.wave * 5 + payload.boss_kills * 20
         player.coins += coins_earned
         player.total_score += payload.score
         player.best_score = max(player.best_score, payload.score)
