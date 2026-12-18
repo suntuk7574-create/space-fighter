@@ -1450,6 +1450,7 @@ async function renderShop() {
       btn.addEventListener('click', async () => {
         if (!player) return setMsg($('shopMsg'), 'Login dulu ya.', true);
         const shipId = btn.dataset.ship;
+        const isAdmin = !!(player && (player.is_admin || String(player.username||'').toLowerCase() === 'admin'));
         try {
           const res = await api(`/api/players/${player.id}/items/${btn.dataset.buy}/buy`, { method: 'POST' });
           if (shipId) {
@@ -1457,23 +1458,27 @@ async function renderShop() {
             selectShip(shipId);
           }
           player = await api('/api/players/' + player.id);
+          if (isAdmin) player.is_admin = true;
           $('playerInfo').textContent = `${player.display_name} • ${coinLabel(player)}`;
           await refreshInventory();
           if (shipId) { try { await renderShop(); } catch(_){} }
           setMsg($('shopMsg'), shipId ? `${SHIP_MODELS[shipId].name} berhasil dibeli dan dipakai!` : res.message);
         } catch (e) {
-          if (player && player.is_admin && shipId) {
+          if (isAdmin && shipId) {
             unlockShip(shipId);
             selectShip(shipId);
+            player.is_admin = true;
             player.coins = Math.max(Number(player.coins) || 0, ADMIN_FALLBACK_COINS);
             $('playerInfo').textContent = `${player.display_name} • ${coinLabel(player)}`;
+            updateHero();
             try { await renderShop(); } catch(_){}
             setMsg($('shopMsg'), `${SHIP_MODELS[shipId].name} aktif! (mode admin lokal; redeploy backend SnapDeploy supaya tersimpan permanen).`);
             return;
           }
-          if (player && player.is_admin && !shipId) {
-            // item non-ship: coba tetap pakai lokal untuk UX admin
+          if (isAdmin && !shipId) {
+            player.is_admin = true;
             player.coins = Math.max(Number(player.coins) || 0, ADMIN_FALLBACK_COINS);
+            updateHero();
             setMsg($('shopMsg'), 'Backend belum redeploy. Redeploy SnapDeploy agar pembelian item tersimpan.');
             return;
           }
