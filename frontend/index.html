@@ -1684,7 +1684,7 @@ function renderAdminTable(tab, rows) {
 
 /* ===================== LOGIKA GAME (2D, dirender 3D) ===================== */
 const W = 960, H = 600;
-let running = false, paused = false, over = false;
+let running = false, paused = false, over = false, finishLock = false;
 let score = 0, wave = 1, lives = 3, fuel = 100, combo = 0, maxCombo = 0, kills = 0, bossKills = 0;
 let bullets = [], enemies = [], drops = [], particles = [], asteroids = [];
 let fuelWarn = 0, lastHudFuel = -1, endReason = '';
@@ -1886,6 +1886,7 @@ function spawnWave() {
 
 function resetGame() {
   score = 0; wave = 1; combo = 0; maxCombo = 0; kills = 0; bossKills = 0;
+  finishLock = false;
   lives = 3 + (session.shield_active ? 1 : 0);
   fuel = 100; fuelWarn = 0; lastHudFuel = -1; endReason = '';
   asteroidTimer = 1.4;
@@ -2141,6 +2142,7 @@ function killEnemy(index) {
   updateHUD();
 }
 function hitPlayer(source) {
+  if (over) return;
   if (buffs.shield > 0) {
     buffs.shield--;
     shake = 4;
@@ -3465,11 +3467,16 @@ $('btnStart').addEventListener('click', async () => {
 });
 
 async function finishRun() {
+  if (finishLock) return;
+  finishLock = true;
   over = true;
+  running = false; // hentikan loop agar tidak lag saat game over
   stopAmbient();
   sfx('over');
   $('gameToast').classList.remove('show');
   const duration = Math.max(1, Math.round((performance.now() - startedAt) / 1000));
+  // Tampilkan hasil dulu; simpan skor di background supaya tidak nge-freeze.
+  showResult({ pending: true, score, rank: null, coins_earned: 0 });
   try {
     const res = await api('/api/games/' + session.session_id + '/finish', {
       method: 'POST',
@@ -3479,24 +3486,27 @@ async function finishRun() {
         boss_kills: bossKills
       })
     });
-    player = await api('/api/players/' + player.id);
-      $('playerInfo').textContent = `${player.display_name} • ${coinLabel(player)}`;
+    try {
+      player = await api('/api/players/' + player.id);
+      if (player) $('playerInfo').textContent = `${player.display_name} • ${coinLabel(player)}`;
+    } catch (_) {}
     showResult(res);
   } catch (e) {
-    showResult({ valid: false, reason: e.message, score, rank: null, coins_earned: 0 });
+    showResult({ valid: false, reason: e.message || 'Gagal menyimpan skor.', score, rank: null, coins_earned: 0 });
   }
 }
 function showResult(res) {
   if (res && res.valid) { try { addMenuCredits(Math.max(50, Math.floor((res.score||0)/10))); } catch(_){} }
-  $('resultIcon').textContent = res.valid ? '🏁' : '⚠️';
-  $('resultTitle').textContent = res.valid ? 'Run Selesai!' : 'Skor Ditolak';
+  const pending = !!(res && res.pending);
+  $('resultIcon').textContent = pending ? '⏳' : (res.valid ? '🏁' : '⚠️');
+  $('resultTitle').textContent = pending ? 'Menyimpan Skor...' : (res.valid ? 'Run Selesai!' : 'Skor Ditolak');
   $('resultScore').textContent = (res.score||0).toLocaleString();
   $('resultText').innerHTML =
-    `Sektor <b>${wave}</b> Â· Kill <b>${kills}</b> Â· Combo maks <b>${maxCombo}</b><br>` +
-    (res.valid ? `Peringkat #${res.rank} Â· +${res.coins_earned} koin` : res.reason) +
+    `Sektor <b>${wave}</b> · Kill <b>${kills}</b> · Combo maks <b>${maxCombo}</b><br>` +
+    (pending ? 'Mengirim skor ke server...' : (res.valid ? `Peringkat #${res.rank} · +${res.coins_earned} koin` : (res.reason || 'Skor tidak valid.'))) +
     (bossKills ? `<br><span style="color:#ffd166">🪙 ${bossKills} boss = +${bossKills * 20} koin</span>` : '') +
-    (endReason === 'fuel' ? '<br><span style="color:#ffd166">â›½ Bensin habis â€” kalahkan musuh untuk isi ulang.</span>'
-      : endReason === 'rock' ? '<br><span style="color:#ff9f43">â˜„ï¸ Ditabrak batu luar angkasa.</span>' : '');
+    (endReason === 'fuel' ? '<br><span style="color:#ffd166">⛽ Bensin habis — kalahkan musuh untuk isi ulang.</span>'
+      : endReason === 'rock' ? '<br><span style="color:#ff9f43">☄️ Ditabrak batu luar angkasa.</span>' : '');
   $('overlay').classList.remove('hidden');
 }
 $('btnAgain').addEventListener('click', async () => {
