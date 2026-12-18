@@ -1449,9 +1449,9 @@ async function renderShop() {
     document.querySelectorAll('#shipShop [data-buy], #shopList [data-buy]').forEach(btn => {
       btn.addEventListener('click', async () => {
         if (!player) return setMsg($('shopMsg'), 'Login dulu ya.', true);
+        const shipId = btn.dataset.ship;
         try {
           const res = await api(`/api/players/${player.id}/items/${btn.dataset.buy}/buy`, { method: 'POST' });
-          const shipId = btn.dataset.ship;
           if (shipId) {
             unlockShip(shipId);
             selectShip(shipId);
@@ -1459,13 +1459,22 @@ async function renderShop() {
           player = await api('/api/players/' + player.id);
           $('playerInfo').textContent = `${player.display_name} • ${coinLabel(player)}`;
           await refreshInventory();
+          if (shipId) { try { await renderShop(); } catch(_){} }
           setMsg($('shopMsg'), shipId ? `${SHIP_MODELS[shipId].name} berhasil dibeli dan dipakai!` : res.message);
         } catch (e) {
-          const shipId = btn.dataset.ship;
-          if (player.is_admin && shipId && /tidak ditemukan|404|not found|koin tidak cukup/i.test(e.message || '')) {
+          if (player && player.is_admin && shipId) {
             unlockShip(shipId);
             selectShip(shipId);
-            setMsg($('shopMsg'), `${SHIP_MODELS[shipId].name} aktif di perangkat ini. Redeploy backend supaya tercatat di server.`);
+            player.coins = Math.max(Number(player.coins) || 0, ADMIN_FALLBACK_COINS);
+            $('playerInfo').textContent = `${player.display_name} • ${coinLabel(player)}`;
+            try { await renderShop(); } catch(_){}
+            setMsg($('shopMsg'), `${SHIP_MODELS[shipId].name} aktif! (mode admin lokal; redeploy backend SnapDeploy supaya tersimpan permanen).`);
+            return;
+          }
+          if (player && player.is_admin && !shipId) {
+            // item non-ship: coba tetap pakai lokal untuk UX admin
+            player.coins = Math.max(Number(player.coins) || 0, ADMIN_FALLBACK_COINS);
+            setMsg($('shopMsg'), 'Backend belum redeploy. Redeploy SnapDeploy agar pembelian item tersimpan.');
             return;
           }
           setMsg($('shopMsg'), e.message, true);
