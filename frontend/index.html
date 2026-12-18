@@ -1452,10 +1452,19 @@ async function renderShop() {
             selectShip(shipId);
           }
           player = await api('/api/players/' + player.id);
-            $('playerInfo').textContent = `${player.display_name} • ${coinLabel(player)}`;
+          $('playerInfo').textContent = `${player.display_name} • ${coinLabel(player)}`;
           await refreshInventory();
           setMsg($('shopMsg'), shipId ? `${SHIP_MODELS[shipId].name} berhasil dibeli dan dipakai!` : res.message);
-        } catch (e) { setMsg($('shopMsg'), e.message, true); }
+        } catch (e) {
+          const shipId = btn.dataset.ship;
+          if (player.is_admin && shipId && /tidak ditemukan|404|not found/i.test(e.message || '')) {
+            unlockShip(shipId);
+            selectShip(shipId);
+            setMsg($('shopMsg'), `${SHIP_MODELS[shipId].name} aktif di perangkat ini. Redeploy backend supaya tercatat di server.`);
+            return;
+          }
+          setMsg($('shopMsg'), e.message, true);
+        }
       });
     });
   } catch (e) { setMsg($('shopMsg'), e.message, true); }
