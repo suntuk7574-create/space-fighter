@@ -864,8 +864,8 @@ $('apiUrl').addEventListener('change', e => {
 });
 
 let player = null;
-function isAdminPlayer() { return !!(player && player.is_admin); }
-function coinLabel(p, suffix) { suffix = suffix || ' koin'; return (p && p.is_admin) ? '∞' + suffix : (((p && p.coins) || 0) + suffix); }
+function formatCoins(n) { return Math.max(0, Math.floor(Number(n) || 0)).toLocaleString('id-ID'); }
+function coinLabel(p, suffix) { suffix = suffix || ' koin'; return formatCoins(p && p.coins) + suffix; }
 let inventory = [];
 let equip = new Set();
 let session = null;
@@ -1043,7 +1043,7 @@ function updateHero() {
   if (name) name.textContent = player ? player.display_name : 'Pilot';
   const coins = player ? (player.coins || 0) : 0;
   if (coin) coin.textContent = coinLabel(player);
-  if (shopCoin) shopCoin.textContent = isAdminPlayer() ? '∞' : coins;
+  if (shopCoin) shopCoin.textContent = formatCoins(coins);
   if (seed) seed.textContent = 'Seed ' + new Date().toISOString().slice(0, 10);
 }
 document.querySelectorAll('[data-go]').forEach(b => {
@@ -1420,7 +1420,7 @@ async function renderShop() {
           <div>
             <b style="color:${m.accent}">${m.name}</b> <span class="tag hot">${rarity}</span><br>
             <span>${m.desc}</span><br>
-            <small>${owned ? 'âœ“ Sudah kamu miliki' : (isAdminPlayer() ? 'GRATIS (Admin)' : 'ðŸª™ ' + price + ' koin')}</small>
+            <small>${owned ? 'âœ“ Sudah kamu miliki' : 'ðŸª™ ' + price + ' koin'}</small>
           </div>
           ${owned
             ? `<button class="small secondary" data-select-ship="${id}">${id === selectedShip ? 'Dipakai' : 'Pakai'}</button>`
@@ -1437,7 +1437,7 @@ async function renderShop() {
 
     $('shopList').innerHTML = items.map(it => `
       <div class="item">
-        <div><b>${it.name}</b><br><span>${it.description}</span><small>${isAdminPlayer() ? 'GRATIS (Admin)' : (it.price + ' koin')}</small></div>
+        <div><b>${it.name}</b><br><span>${it.description}</span><small>${it.price} koin</small></div>
         <button class="small" data-buy="${it.code}">Beli</button>
       </div>`).join('');
 

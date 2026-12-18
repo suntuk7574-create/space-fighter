@@ -35,14 +35,14 @@ def test_seed_juggernaut_harga_2000():
     assert "×4" in item["description"]
 
 
-def test_admin_beli_tanpa_potong_koin():
+def test_admin_beli_dengan_1_miliyar_koin():
     db = _setup()
     try:
         admin = models.Player(
             username="admin-uji",
             display_name="Admin Uji",
             password_hash=hash_password("admin123"),
-            coins=5,
+            coins=1_000_000_000,
             is_admin=True,
         )
         db.add(admin)
@@ -51,9 +51,32 @@ def test_admin_beli_tanpa_potong_koin():
         db.refresh(admin)
 
         res = main.buy_item(admin.id, "ship_juggernaut", db)
-        assert "gratis, admin" in res["message"]
-        assert admin.coins == 5
+        assert "Berhasil membeli" in res["message"]
+        assert admin.coins == 999_998_000
         assert db.query(models.PlayerItem).filter_by(player_id=admin.id).count() == 1
+    finally:
+        db.close()
+
+
+def test_admin_login_mendapat_1_miliyar_koin():
+    db = _setup()
+    try:
+        admin = models.Player(
+            username="admin-uji",
+            display_name="Admin Uji",
+            password_hash=hash_password("admin123"),
+            coins=10,
+            is_admin=True,
+        )
+        db.add(admin)
+        db.commit()
+
+        res = main.admin_login(
+            schemas.AdminLoginIn(username="admin-uji", password="admin123"), db
+        )
+        assert res["admin"].coins >= 1_000_000_000
+        db.refresh(admin)
+        assert admin.coins >= 1_000_000_000
     finally:
         db.close()
 

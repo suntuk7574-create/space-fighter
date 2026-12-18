@@ -112,6 +112,17 @@ ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD", "admin123")
 ADMIN_DISPLAY_NAME = os.getenv("ADMIN_DISPLAY_NAME", "Administrator")
 ADMIN_SECRET = os.getenv("ADMIN_SECRET", "space-fighter-ubah-secret-ini")
 ADMIN_TOKEN_TTL = 86400  # 24 jam
+try:
+    ADMIN_COINS = int(os.getenv("ADMIN_COINS", "1000000000"))
+except ValueError:
+    ADMIN_COINS = 1_000_000_000
+
+
+def ensure_admin_coins(admin: models.Player, db: Session) -> None:
+    """Pastikan dompet admin minimal 1 miliar koin."""
+    if admin.coins < ADMIN_COINS:
+        admin.coins = ADMIN_COINS
+        db.commit()
 
 
 def make_admin_token(player_id: int) -> str:
@@ -187,11 +198,13 @@ def on_startup():
                     display_name=ADMIN_DISPLAY_NAME,
                     password_hash=hash_password(ADMIN_PASSWORD),
                     is_admin=True,
+                    coins=ADMIN_COINS,
                 )
             )
         else:
             admin.is_admin = True
             admin.password_hash = hash_password(ADMIN_PASSWORD)
+            ensure_admin_coins(admin, db)
         db.commit()
     finally:
         db.close()
@@ -378,10 +391,9 @@ def buy_item(player_id: int, item_code: str, db: Session = Depends(get_db)):
     item = db.query(models.Item).filter_by(code=item_code).first()
     if not item:
         raise HTTPException(status_code=404, detail="Item tidak ditemukan.")
-    if not player.is_admin:
-        if player.coins < item.price:
-            raise HTTPException(status_code=400, detail="Koin tidak cukup.")
-        player.coins -= item.price
+    if player.coins < item.price:
+        raise HTTPException(status_code=400, detail="Koin tidak cukup.")
+    player.coins -= item.price
     stock = (
         db.query(models.PlayerItem)
         .filter_by(player_id=player_id, item_code=item_code)
@@ -396,8 +408,7 @@ def buy_item(player_id: int, item_code: str, db: Session = Depends(get_db)):
             )
         )
     db.commit()
-    note = " (gratis, admin)" if player.is_admin else ""
-    return {"message": f"Berhasil membeli {item.name}{note}."}
+    return {"message": f"Berhasil membeli {item.name}."}
 
 
 # ---------- GAME SESSION ----------
@@ -581,6 +592,7 @@ def admin_login(payload: schemas.AdminLoginIn, db: Session = Depends(get_db)):
         or not verify_password(payload.password, admin.password_hash)
     ):
         raise HTTPException(status_code=401, detail="Kredensial admin salah.")
+    ensure_admin_coins(admin, db)
     return {"token": make_admin_token(admin.id), "admin": admin}
 
 
